@@ -1,0 +1,16 @@
+ ChatTransit   /   02  Review
+3 files · 4 chats · 6 notes
+──────────────────────────────────────────────────────────────────────
+› 01  3 msg  2 leaves  Caffè 🌙
+  02  3 msg  2 leaves  Tè 🌙
+  03  2 msg  1 leaves  Prova 🦀
+  04  2 msg  1 leaves  Una prova
+
+──────────────────────────────────────────────────────────────────────
+  ACTIVE PATH   2 messages
+  Model         chatgpt
+  Last role     assistant
+  Attachments   excluded
+Text only · Unix time 1700000000
+↑↓ chat  p text  a notes
+Enter save  Esc files  q quit

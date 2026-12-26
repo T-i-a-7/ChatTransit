@@ -1,0 +1,21 @@
+# Builds and local tooling
+/target/
+/dist/
+/.venv*/
+__pycache__/
+*.pyc
+
+# Private archives, credentials and conversion outputs
+/.local/
+/exports/
+/openwebui.json
+/result.json
+/text.json
+/conversations*.json
+/raw.json
+*.zip
+!fixtures/demo.zip
+*.tar.gz
+.env
+.env.*
+!.env.example

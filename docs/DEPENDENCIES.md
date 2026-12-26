@@ -1,0 +1,54 @@
+# Linux dependency notices · x86_64-unknown-linux-musl
+
+Includes build dependencies. ChatTransit itself has no selected license.
+
+- anyhow-1.0.105 MIT OR Apache-2.0 https://github.com/dtolnay/anyhow
+- bitflags-2.13.2 MIT OR Apache-2.0 https://github.com/bitflags/bitflags
+- bumpalo-3.20.4 MIT OR Apache-2.0 https://github.com/fitzgen/bumpalo
+- cfg-if-1.0.5 MIT OR Apache-2.0 https://github.com/rust-lang/cfg-if
+- constant_time_eq-0.6.2 CC0-1.0 OR MIT-0 OR Apache-2.0 https://codeberg.org/cesarb/constant_time_eq
+- crc32fast-1.5.6 MIT OR Apache-2.0 https://github.com/srijs/rust-crc32fast
+- crossterm-0.29.0 MIT https://github.com/crossterm-rs/crossterm
+- document-features-0.2.12 MIT OR Apache-2.0 https://github.com/slint-ui/document-features
+- equivalent-1.0.3 Apache-2.0 OR MIT https://github.com/indexmap-rs/equivalent
+- errno-0.3.15 MIT OR Apache-2.0 https://github.com/lambda-fairy/rust-errno
+- fastrand-2.5.0 Apache-2.0 OR MIT https://github.com/smol-rs/fastrand
+- flate2-1.1.11 MIT OR Apache-2.0 https://github.com/rust-lang/flate2-rs
+- getrandom-0.4.4 MIT OR Apache-2.0 https://github.com/rust-random/getrandom
+- hashbrown-0.17.2 MIT OR Apache-2.0 https://github.com/rust-lang/hashbrown
+- indexmap-2.15.0 Apache-2.0 OR MIT https://github.com/indexmap-rs/indexmap
+- itoa-1.0.19 MIT OR Apache-2.0 https://github.com/dtolnay/itoa
+- libc-0.2.192 MIT OR Apache-2.0 https://github.com/rust-lang/libc
+- linux-raw-sys-0.12.1 Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT https://github.com/sunfishcode/linux-raw-sys
+- litrs-1.1.0 MIT OR Apache-2.0 https://github.com/LukasKalbertodt/litrs
+- lock_api-0.4.14 MIT OR Apache-2.0 https://github.com/Amanieu/parking_lot
+- log-0.4.35 MIT OR Apache-2.0 https://github.com/rust-lang/log
+- memchr-2.8.4 Unlicense OR MIT https://github.com/BurntSushi/memchr
+- mio-1.2.6 MIT https://github.com/tokio-rs/mio
+- once_cell-1.21.4 MIT OR Apache-2.0 https://github.com/matklad/once_cell
+- parking_lot-0.12.5 MIT OR Apache-2.0 https://github.com/Amanieu/parking_lot
+- parking_lot_core-0.9.12 MIT OR Apache-2.0 https://github.com/Amanieu/parking_lot
+- proc-macro2-1.0.108 MIT OR Apache-2.0 https://github.com/dtolnay/proc-macro2
+- quote-1.0.47 MIT OR Apache-2.0 https://github.com/dtolnay/quote
+- rustix-1.1.7 Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT https://github.com/bytecodealliance/rustix
+- rustversion-1.0.23 MIT OR Apache-2.0 https://github.com/dtolnay/rustversion
+- scopeguard-1.2.0 MIT OR Apache-2.0 https://github.com/bluss/scopeguard
+- serde-1.0.230 MIT OR Apache-2.0 https://github.com/serde-rs/serde
+- serde_core-1.0.230 MIT OR Apache-2.0 https://github.com/serde-rs/serde
+- serde_json-1.0.157 MIT OR Apache-2.0 https://github.com/serde-rs/json
+- signal-hook-0.3.18 Apache-2.0/MIT https://github.com/vorner/signal-hook
+- signal-hook-mio-0.2.5 MIT OR Apache-2.0 https://github.com/vorner/signal-hook
+- signal-hook-registry-1.4.9 MIT OR Apache-2.0 https://github.com/vorner/signal-hook
+- simd-adler32-0.3.10 MIT https://github.com/mcountryman/simd-adler32
+- smallvec-1.16.7 MIT OR Apache-2.0 https://github.com/smallvec/smallvec
+- syn-2.0.119 MIT OR Apache-2.0 https://github.com/dtolnay/syn
+- tempfile-3.27.0 MIT OR Apache-2.0 https://github.com/Stebalien/tempfile
+- typed-path-0.13.0 MIT OR Apache-2.0 https://github.com/chipsenkbeil/typed-path
+- unicode-ident-1.0.27 (MIT OR Apache-2.0) AND Unicode-3.0 https://github.com/dtolnay/unicode-ident
+- unicode-width-0.2.3 MIT OR Apache-2.0 https://github.com/unicode-rs/unicode-width
+- zeroize-1.9.2 Apache-2.0 OR MIT https://github.com/RustCrypto/utils
+- zeroize_derive-1.5.0 Apache-2.0 OR MIT https://github.com/RustCrypto/utils
+- zip-9.10.1 MIT https://github.com/zip-rs/zip2
+- zlib-rs-0.6.10 Zlib https://github.com/trifectatechfoundation/zlib-rs
+- zmij-1.0.23 MIT https://github.com/dtolnay/zmij
+- zopfli-0.8.4 Apache-2.0 https://github.com/zopfli-rs/zopfli
