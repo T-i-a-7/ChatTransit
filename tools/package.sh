@@ -15,7 +15,7 @@ case "$arch" in
   src)
     name=chattransit-$version-src
     mkdir "$tmp/$name"
-    cp --parents tools/check.yml.disabled .gitignore Cargo.toml Cargo.lock \
+    cp --parents tools/check.yml.disabled .gitignore AGENTS.md Cargo.toml Cargo.lock \
       src/*.rs tests/*.rs tools/*.py tools/package.sh tools/reviewed.json "$tmp/$name/"
     ;;
   x86_64|aarch64)
@@ -29,7 +29,7 @@ case "$arch" in
   *) exit 2 ;;
 esac
 # Keep private exports and local build files out of both archive types.
-cp --parents README.md CHANGELOG.md docs/{DEPENDENCIES,FORMATS,RELEASE,VERIFICATION}.md \
+cp --parents README.md docs/{DEPENDENCIES,FORMATS,RELEASE,VERIFICATION}.md \
   docs/assets/{banner.svg,terminal.txt} fixtures/{branches,equal,generic,raw}.json \
   fixtures/{chat,roles}.md fixtures/demo.zip fixtures/sample.jsonl "$tmp/$name/"
 tar --sort=name --mtime="@$SOURCE_DATE_EPOCH" --owner=0 --group=0 --numeric-owner --mode='u+rwX,go+rX,go-w' -C "$tmp" -cf - "$name" | gzip -n -9 >"$dest/$name.tar.gz"

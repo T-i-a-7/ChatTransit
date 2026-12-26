@@ -4,7 +4,7 @@ This report accompanies the original 1.3.1 source archive. It records the checks
 
 ## Rename checks
 
-The source archive of Ponte 1.3.0 was verified against SHA-256 ae1db9e951662628443f59e32f40ace799a8a04e41edd2f516e3790775136ef2 and rebuilt separately. Each of its eight original fixture files produced byte-identical JSON through the old and new CLIs. The new Markdown signature and the historical signature were compared with both LF and CRLF, preserving the original line endings. Both extracted Linux executables reported ChatTransit 1.3.1. The historical name remains in the compatibility reader, regression test and release history.
+The source archive of Ponte 1.3.0 was verified against SHA-256 ae1db9e951662628443f59e32f40ace799a8a04e41edd2f516e3790775136ef2 and rebuilt separately. Each of its eight original fixture files produced byte-identical JSON through the old and new CLIs. The new Markdown signature and the historical signature were compared with both LF and CRLF, preserving the original line endings. Both extracted Linux executables reported ChatTransit 1.3.1. The historical name remains in the compatibility reader and regression test.
 
 ## Can a conversation continue?
 

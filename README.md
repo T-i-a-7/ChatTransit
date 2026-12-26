@@ -122,7 +122,7 @@ rustup target add x86_64-unknown-linux-musl
 cargo build --release --locked --target x86_64-unknown-linux-musl
 ```
 
-See [release instructions](docs/RELEASE.md), [verification notes](docs/VERIFICATION.md) and [changes](CHANGELOG.md).
+See the [release instructions](docs/RELEASE.md) and [verification notes](docs/VERIFICATION.md).
 
 ## 🤝 Contributions and feedback
 
