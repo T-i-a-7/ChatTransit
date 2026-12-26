@@ -35,6 +35,7 @@ Includes build dependencies. ChatTransit itself has no selected license.
 - scopeguard-1.2.0 MIT OR Apache-2.0 https://github.com/bluss/scopeguard
 - serde-1.0.230 MIT OR Apache-2.0 https://github.com/serde-rs/serde
 - serde_core-1.0.230 MIT OR Apache-2.0 https://github.com/serde-rs/serde
+- serde_derive-1.0.230 MIT OR Apache-2.0 https://github.com/serde-rs/serde
 - serde_json-1.0.157 MIT OR Apache-2.0 https://github.com/serde-rs/json
 - signal-hook-0.3.18 Apache-2.0/MIT https://github.com/vorner/signal-hook
 - signal-hook-mio-0.2.5 MIT OR Apache-2.0 https://github.com/vorner/signal-hook
@@ -42,6 +43,7 @@ Includes build dependencies. ChatTransit itself has no selected license.
 - simd-adler32-0.3.10 MIT https://github.com/mcountryman/simd-adler32
 - smallvec-1.16.7 MIT OR Apache-2.0 https://github.com/smallvec/smallvec
 - syn-2.0.119 MIT OR Apache-2.0 https://github.com/dtolnay/syn
+- syn-3.0.10 MIT OR Apache-2.0 https://github.com/dtolnay/syn
 - tempfile-3.27.0 MIT OR Apache-2.0 https://github.com/Stebalien/tempfile
 - typed-path-0.13.0 MIT OR Apache-2.0 https://github.com/chipsenkbeil/typed-path
 - unicode-ident-1.0.27 (MIT OR Apache-2.0) AND Unicode-3.0 https://github.com/dtolnay/unicode-ident

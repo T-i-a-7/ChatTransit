@@ -19,6 +19,8 @@ tools/package.sh src
 (cd dist && sha256sum -c *.sha256)
 ```
 
+Each packaging run checks the staged files before creating the archive and verifies the resulting checksum. In a Git checkout, the source package must match the Git index. Binary packages include the README, docs and synthetic fixtures alongside the executable and notices. Review new files before staging them and updating the copy list. An extracted source tree lacks the Git index, so run the completeness check in the checkout first.
+
 GitHub Actions is inactive. The original Linux workflow is preserved in `tools/check.yml.disabled` for future use.
 
 ## Dependencies

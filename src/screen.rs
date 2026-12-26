@@ -27,16 +27,10 @@ fn fit(s: &str, width: usize) -> String {
     }
     out
 }
-fn list(dir: &Path) -> Result<Vec<PathBuf>> {
+fn list(lang: Language, dir: &Path) -> Result<Vec<PathBuf>> {
     let mut files = vec![];
     for (i, e) in fs::read_dir(dir)?.enumerate() {
-        ensure!(
-            i < 10000,
-            tr!(
-                "Directory too large, use --simple",
-                "Cartella troppo grande, usa --simple"
-            )
-        );
+        ensure!(i < 10000, lang.large_directory());
         let e = e?;
         let t = e.file_type()?;
         let p = e.path();
@@ -65,9 +59,9 @@ enum Pane {
     Notes,
     Selected,
 }
-pub fn run() -> Result<()> {
+pub fn run(lang: Language) -> Result<()> {
     let mut dir = std::env::current_dir()?;
-    let mut files = list(&dir)?;
+    let mut files = list(lang, &dir)?;
     terminal::enable_raw_mode()?;
     let guard = Guard;
     let mut out = io::stdout();
@@ -75,7 +69,7 @@ pub fn run() -> Result<()> {
     let mut pane = Pane::Files;
     let mut pos = 0usize;
     let mut selected = Vec::<String>::new();
-    let mut chats = Vec::<Value>::new();
+    let mut chats = Vec::<Conversation>::new();
     let mut notes = Vec::<String>::new();
     let mut dest = String::from("openwebui.json");
     let mut msg = String::new();
@@ -90,11 +84,11 @@ pub fn run() -> Result<()> {
         let size = h.saturating_sub(if expanded { 12 } else { 7 }).max(1);
         let mut lines: Vec<(String, bool)> = vec![];
         let title = match pane {
-            Pane::Files => tr!("01  Files", "01  File"),
-            Pane::Selected => tr!("Queue", "Coda"),
-            Pane::Review => tr!("02  Review", "02  Verifica"),
-            Pane::Notes => tr!("Diagnostics", "Diagnostica"),
-            Pane::Output => tr!("03  Save", "03  Salva"),
+            Pane::Files => lang.files_title(),
+            Pane::Selected => lang.queue(),
+            Pane::Review => lang.review(),
+            Pane::Notes => lang.diagnostics(),
+            Pane::Output => lang.save(),
         };
         lines.push((format!(" ChatTransit   /   {title}"), true));
         let mut items = vec![];
@@ -112,22 +106,13 @@ pub fn run() -> Result<()> {
                     items.push(format!("{icon} {name}"))
                 }
                 (
-                    both!(
-                        format,
-                        "{} selected · {} · {}",
-                        "{} scelti · {} · {}",
+                    lang.selected(
                         selected.len(),
-                        if md { tr!("text", "testi") } else { "auto" },
-                        dir.display()
+                        if md { lang.text() } else { "auto" },
+                        dir.display(),
                     ),
-                    tr!(
-                        "↑↓ move  Enter open/mark  ← up",
-                        "↑↓ muovi  Invio apri/segna  ← su"
-                    ),
-                    tr!(
-                        "v check  c queue  m mode  q quit",
-                        "v verifica  c coda  m modo  q esci"
-                    ),
+                    lang.move_files(),
+                    lang.file_keys(),
                 )
             }
             Pane::Selected => {
@@ -144,45 +129,21 @@ pub fn run() -> Result<()> {
                     })
                     .collect();
                 (
-                    both!(format, "{} files", "{} file", items.len()),
-                    tr!("↑↓ move   Del remove", "↑↓ muovi   Canc rimuovi"),
-                    tr!(
-                        "Esc files  v check  q quit",
-                        "Esc file   v verifica   q esci"
-                    ),
+                    lang.files(items.len()),
+                    lang.move_queue(),
+                    lang.queue_keys(),
                 )
             }
             Pane::Review => {
                 for (i, c) in chats.iter().enumerate() {
-                    let tree = c["chat"]["history"]["messages"].as_object().unwrap();
-                    let leaves = tree
-                        .values()
-                        .filter(|m| m["childrenIds"].as_array().unwrap().is_empty())
-                        .count();
-                    items.push(both!(
-                        format,
-                        "{:02}  {} msg  {} leaves  {}",
-                        "{:02}  {} msg  {} foglie  {}",
-                        i + 1,
-                        tree.len(),
-                        leaves,
-                        short(c["title"].as_str().unwrap_or(""))
-                    ))
+                    let tree = &c.chat.history;
+                    let leaves = tree.leaves();
+                    items.push(lang.chat_row(i + 1, tree.messages.len(), leaves, short(&c.title)))
                 }
                 (
-                    both!(
-                        format,
-                        "{} files · {} chats · {} notes",
-                        "{} file · {} chat · {} note",
-                        selected.len(),
-                        chats.len(),
-                        notes.len()
-                    ),
-                    tr!("↑↓ chat  p text  a notes", "↑↓ chat  p testo  a note"),
-                    tr!(
-                        "Enter save  Esc files  q quit",
-                        "Invio salva  Esc file  q esci"
-                    ),
+                    lang.review_counts(selected.len(), chats.len(), notes.len()),
+                    lang.move_chat(),
+                    lang.review_keys(),
                 )
             }
             Pane::Notes => {
@@ -200,11 +161,7 @@ pub fn run() -> Result<()> {
                     }
                     items.push(part)
                 }
-                (
-                    tr!("Conversion details", "Dettagli della conversione").into(),
-                    tr!("↑↓ scroll", "↑↓ scorri"),
-                    tr!("Esc back  q quit", "Esc indietro  q esci"),
-                )
+                (lang.details().into(), lang.scroll(), lang.back())
             }
             Pane::Output => {
                 let mut tail = dest
@@ -223,16 +180,9 @@ pub fn run() -> Result<()> {
                     tail.into_iter().collect::<String>()
                 ));
                 (
-                    tr!(
-                        "New JSON file · no overwrite",
-                        "Nuovo file JSON · nessuna sovrascrittura"
-                    )
-                    .into(),
-                    tr!(
-                        "Type path · Ctrl+U clear",
-                        "Scrivi percorso · Ctrl+U svuota"
-                    ),
-                    tr!("Enter confirm   Esc cancel", "Invio conferma   Esc annulla"),
+                    lang.output_hint().into(),
+                    lang.edit_path(),
+                    lang.confirm_keys(),
                 )
             }
         };
@@ -249,75 +199,46 @@ pub fn run() -> Result<()> {
             lines.push((text, pos == i && i < len))
         }
         if expanded {
-            let c = &chats[pos]["chat"];
-            let path = c["messages"].as_array().unwrap();
+            let path = &chats[pos].chat.messages;
             let model = path
                 .iter()
                 .rev()
-                .find_map(|m| m["model"].as_str())
+                .find_map(|m| m.model.as_deref())
                 .unwrap_or("—");
             lines.push(("─".repeat(w.saturating_sub(1).min(110)), false));
+            lines.push((lang.active_path(path.len()), true));
+            lines.push((lang.model(model), false));
             lines.push((
-                both!(
-                    format,
-                    "  ACTIVE PATH   {} messages",
-                    "  RAMO ATTIVO   {} messaggi",
-                    path.len()
-                ),
-                true,
-            ));
-            lines.push((
-                both!(format, "  Model         {model}", "  Modello       {model}"),
+                lang.last_role(path.last().map_or("—", |m| m.role.as_str())),
                 false,
             ));
-            lines.push((
-                both!(
-                    format,
-                    "  Last role     {}",
-                    "  Ultimo ruolo  {}",
-                    path.last().unwrap()["role"].as_str().unwrap_or("—")
-                ),
-                false,
-            ));
-            lines.push((
-                tr!("  Attachments   excluded", "  Allegati      esclusi").into(),
-                false,
-            ));
+            lines.push((lang.attachments().into(), false));
         }
         let info = if !msg.is_empty() {
             msg.clone()
         } else if pane == Pane::Review && private {
-            both!(
-                format,
-                "Text · {}",
-                "Testo · {}",
-                short(
-                    chats[pos]["chat"]["messages"][0]["content"]
-                        .as_str()
-                        .unwrap_or("")
-                )
-            )
+            lang.preview_text(short(
+                chats[pos]
+                    .chat
+                    .messages
+                    .first()
+                    .map_or("", |m| m.content.as_str()),
+            ))
         } else if pane == Pane::Review {
-            both!(
-                format,
-                "Text only · Unix time {}",
-                "Solo testo · data Unix {}",
-                chats[pos]["created_at"]
-                    .as_u64()
+            lang.unix_time(
+                chats[pos]
+                    .created_at
                     .map(|n| n.to_string())
-                    .unwrap_or_else(|| tr!("missing", "assente").into())
+                    .unwrap_or_else(|| lang.missing().into()),
             )
         } else if len == 0 {
-            tr!("No items", "Nessun elemento").into()
+            lang.empty().into()
         } else {
             format!("{} / {}", pos + 1, len)
         };
         lines.extend([(info, false), (help.into(), false), (keys.into(), false)]);
         if h < 9 || w < 34 {
-            lines = vec![
-                (tr!("Minimum 35×9", "Minimo 35×9").into(), true),
-                (tr!("Esc to quit", "Esc per uscire").into(), false),
-            ]
+            lines = vec![(lang.minimum().into(), true), (lang.quit().into(), false)]
         }
         queue!(out, MoveTo(0, 0), Clear(ClearType::All))?;
         for (i, (s, accent)) in lines.iter().take(h).enumerate() {
@@ -360,15 +281,10 @@ pub fn run() -> Result<()> {
                 }
                 K::Enter => {
                     let path = expand(&dest);
-                    match save(&path, &chats) {
+                    match save(lang, &path, &chats) {
                         Ok(()) => {
                             drop(guard);
-                            both!(
-                                println,
-                                "✓ Saved to {path:?} · {} chats",
-                                "✓ Salvato in {path:?} · {} chat",
-                                chats.len()
-                            );
+                            println!("{}", lang.saved_count(path, chats.len()));
                             return Ok(());
                         }
                         Err(e) => msg = format!("! {e:#}"),
@@ -425,17 +341,11 @@ pub fn run() -> Result<()> {
             }
             K::Char('v') if matches!(pane, Pane::Selected | Pane::Files) => {
                 chats.clear();
-                match chattransit::batch(&selected, md) {
+                match convert_files(&selected, md, lang) {
                     Ok(v) => {
-                        chats = v;
-                        notes = chattransit::warnings();
-                        notes.push(
-                            tr!(
-                                "Attachments and internal metadata excluded",
-                                "Allegati e metadati interni esclusi"
-                            )
-                            .into(),
-                        );
+                        chats = v.chats;
+                        notes = v.warnings;
+                        notes.push(lang.excluded().into());
                         pane = Pane::Review;
                         pos = 0;
                         private = false
@@ -443,14 +353,7 @@ pub fn run() -> Result<()> {
                     Err(e) => {
                         let detail = format!("{e:#}");
                         msg = format!("! {}", detail.rsplit(": ").next().unwrap_or(&detail));
-                        notes = vec![
-                            detail,
-                            tr!(
-                                "Remove file with Del or fix it and press v",
-                                "Rimuovi il file con Canc o correggilo e premi v"
-                            )
-                            .into(),
-                        ];
+                        notes = vec![detail, lang.correct_file().into()];
                         review_pos = 0;
                         if !selected.is_empty() {
                             pane = Pane::Notes;
@@ -467,7 +370,7 @@ pub fn run() -> Result<()> {
                 };
                 if let Some(p) = target {
                     if p.is_dir() {
-                        match list(&p) {
+                        match list(lang, &p) {
                             Ok(v) => {
                                 dir = p;
                                 files = v;
@@ -481,10 +384,10 @@ pub fn run() -> Result<()> {
                         } else if selected.len() < 256 {
                             selected.push(s.into())
                         } else {
-                            msg = tr!("Maximum 256 files", "Massimo 256 file").into()
+                            msg = lang.maximum_files().into()
                         }
                     } else {
-                        msg = tr!("Path is not UTF-8", "Percorso non UTF-8").into()
+                        msg = lang.invalid_path().into()
                     }
                 }
             }

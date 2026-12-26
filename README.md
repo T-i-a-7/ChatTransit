@@ -97,13 +97,37 @@ chattransit/
 │   ├── screen.rs     keyboard navigation and layout
 │   ├── strict.rs     duplicate keys and structural limits
 │   ├── main.rs       terminal menu, CLI and safe output
-│   ├── lib.rs        archive selection and message tree
+│   ├── lib.rs        batch API, limits and diagnostics
+│   ├── archive.rs    file loading and ZIP selection
+│   ├── document.rs   JSON Lines and format dispatch
+│   ├── convert.rs    conversation tree and active branch
+│   ├── model.rs      typed Open WebUI output
+│   ├── i18n.rs       English and Italian messages
 │   └── formats.rs    linear JSON and explicit transcripts
 ├── docs/             formats, verification and release guide
 ├── fixtures/         synthetic examples only
 ├── tests/            CLI and malformed input cases
 └── tools/            packaging and integration checks
 ```
+
+## Rust library
+
+Use `convert_files` to choose a language per conversion. Each result owns its diagnostics. Serialize only `report.chats` for Open WebUI.
+
+```rust
+use chattransit::{convert_files, Language};
+
+fn main() -> anyhow::Result<()> {
+    let report = convert_files(&["fixtures/demo.zip".into()], false, Language::Italian)?;
+    for note in &report.warnings {
+        eprintln!("{note}");
+    }
+    serde_json::to_writer(std::io::stdout(), &report.chats)?;
+    Ok(())
+}
+```
+
+The two-argument `batch` function still returns JSON values in English mode. Replace calls to `set_italian`, `italian` and `warnings()` with an explicit language and the returned report. The former `tr!` and `both!` macros have been removed.
 
 ## Development
 

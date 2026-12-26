@@ -336,3 +336,54 @@ fn legacy_header() {
         assert_eq!(expected, parse(&old));
     }
 }
+
+#[test]
+fn help_lists_the_same_switches_in_both_languages() {
+    for lang in ["en", "it"] {
+        let output = run(&["--lang", lang, "--help"]);
+        assert!(output.status.success());
+        let help = String::from_utf8(output.stdout).unwrap();
+        for flag in [
+            "--lang en|it",
+            "--simple",
+            "--md",
+            "-o ",
+            "--check",
+            "--help",
+            "--version",
+        ] {
+            assert!(help.contains(flag), "{lang}: {flag}");
+        }
+    }
+}
+
+#[test]
+fn independent_reports_preserve_the_same_import() {
+    use chattransit::{convert_files, Language};
+    let files = ["fixtures/chat.md".to_string()];
+    let it = convert_files(&files, false, Language::Italian).unwrap();
+    let en = convert_files(&files, false, Language::English).unwrap();
+    assert!(it.warnings[0].contains("trascrizione integrale"));
+    assert!(en.warnings[0].contains("verbatim transcript"));
+    assert_eq!(it.warnings.len(), en.warnings.len());
+    assert_eq!(
+        serde_json::to_value(&it.chats).unwrap(),
+        serde_json::to_value(&en.chats).unwrap()
+    );
+    assert_eq!(en.chats[0].chat.history.leaves(), 1);
+    let next = convert_files(&["fixtures/generic.json".into()], false, Language::English).unwrap();
+    assert!(next.warnings.iter().all(|note| !note.contains("chat.md")));
+}
+
+#[test]
+fn typed_history_preserves_root_and_omits_absent_fields() {
+    let chat = &chattransit::batch(&["fixtures/branches.json".into()], false).unwrap()[0]["chat"];
+    let history = &chat["history"];
+    let user = &history["messages"]["u"];
+    assert_eq!(user.get("parentId"), Some(&Value::Null));
+    assert!(user.get("model").is_none());
+    assert!(user.get("originalRole").is_none());
+    assert_eq!(user["childrenIds"], serde_json::json!(["a", "b"]));
+    assert_eq!(history["currentId"], "a");
+    assert_eq!(chat["messages"][1], history["messages"]["a"]);
+}

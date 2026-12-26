@@ -32,5 +32,6 @@ esac
 cp --parents README.md docs/{DEPENDENCIES,FORMATS,RELEASE,VERIFICATION}.md \
   docs/assets/{banner.svg,terminal.txt} fixtures/{branches,equal,generic,raw}.json \
   fixtures/{chat,roles}.md fixtures/demo.zip fixtures/sample.jsonl "$tmp/$name/"
+python3 tools/check_package.py "$tmp/$name" "$arch"
 tar --sort=name --mtime="@$SOURCE_DATE_EPOCH" --owner=0 --group=0 --numeric-owner --mode='u+rwX,go+rX,go-w' -C "$tmp" -cf - "$name" | gzip -n -9 >"$dest/$name.tar.gz"
-(cd "$dest"; sha256sum "$name.tar.gz" > "$name.sha256")
+(cd "$dest"; sha256sum "$name.tar.gz" > "$name.sha256" && sha256sum -c "$name.sha256")

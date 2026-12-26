@@ -4,15 +4,13 @@ use std::collections::HashSet;
 struct Check<'a> {
     left: &'a mut usize,
     depth: u8,
+    lang: crate::Language,
 }
 impl<'de> DeserializeSeed<'de> for Check<'_> {
     type Value = ();
     fn deserialize<D: de::Deserializer<'de>>(self, d: D) -> Result<(), D::Error> {
         if self.depth > 64 || *self.left == 0 {
-            return Err(de::Error::custom(tr!(
-                "too many JSON values or more than 64 levels, split input",
-                "troppi valori JSON o più di 64 livelli, separa i file"
-            )));
+            return Err(de::Error::custom(self.lang.json_limits()));
         }
         *self.left -= 1;
         d.deserialize_any(self)
@@ -21,7 +19,7 @@ impl<'de> DeserializeSeed<'de> for Check<'_> {
 impl<'de> Visitor<'de> for Check<'_> {
     type Value = ();
     fn expecting(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
-        f.write_str(tr!("valid JSON value", "valore JSON valido"))
+        f.write_str(self.lang.valid_json())
     }
     fn visit_bool<E>(self, _: bool) -> Result<(), E> {
         Ok(())
@@ -40,10 +38,7 @@ impl<'de> Visitor<'de> for Check<'_> {
     }
     fn visit_str<E: de::Error>(self, s: &str) -> Result<(), E> {
         if s.len() > 8388608 || s.contains('\0') {
-            return Err(E::custom(tr!(
-                "text over 8 MiB or contains NUL",
-                "testo oltre 8 MiB o con NUL"
-            )));
+            return Err(E::custom(self.lang.json_string()));
         }
         Ok(())
     }
@@ -52,16 +47,14 @@ impl<'de> Visitor<'de> for Check<'_> {
         while a
             .next_element_seed(Check {
                 left: self.left,
+                lang: self.lang,
                 depth: self.depth + 1,
             })?
             .is_some()
         {
             n += 1;
             if n > 20000 {
-                return Err(de::Error::custom(tr!(
-                    "array exceeds 20000 elements",
-                    "array oltre 20000 elementi"
-                )));
+                return Err(de::Error::custom(self.lang.json_array()));
             }
         }
         Ok(())
@@ -70,27 +63,27 @@ impl<'de> Visitor<'de> for Check<'_> {
         let mut keys = HashSet::new();
         while let Some(k) = a.next_key::<String>()? {
             if k.len() > 4096 || keys.len() >= 20000 {
-                return Err(de::Error::custom(tr!(
-                    "oversized object or key",
-                    "oggetto o chiave troppo grande"
-                )));
+                return Err(de::Error::custom(self.lang.json_object()));
             }
             if !keys.insert(k) {
-                return Err(de::Error::custom(tr!(
-                    "duplicate JSON key, remove the duplicate",
-                    "chiave JSON duplicata, rimuovi il doppione"
-                )));
+                return Err(de::Error::custom(self.lang.duplicate_key()));
             }
             a.next_value_seed(Check {
                 left: self.left,
+                lang: self.lang,
                 depth: self.depth + 1,
             })?;
         }
         Ok(())
     }
 }
-pub fn validate(b: &[u8], left: &mut usize) -> serde_json::Result<()> {
+pub fn validate(lang: crate::Language, b: &[u8], left: &mut usize) -> serde_json::Result<()> {
     let mut d = serde_json::Deserializer::from_slice(b);
-    Check { left, depth: 0 }.deserialize(&mut d)?;
+    Check {
+        lang,
+        left,
+        depth: 0,
+    }
+    .deserialize(&mut d)?;
     d.end()
 }
