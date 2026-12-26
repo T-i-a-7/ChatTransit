@@ -28,7 +28,7 @@ with (out / "NOTICE.md").open("w") as notice:
     print(
         "# Linux dependency notices · "
         + target
-        + "\n\nIncludes build dependencies. ChatTransit itself has no selected license.\n",
+        + "\n\nIncludes build dependencies. These notices cover third-party packages. ChatTransit is licensed under AGPL-3.0-only.\n",
         file=notice,
     )
     for package in sorted(packages, key=lambda x: (x["name"], x["version"])):

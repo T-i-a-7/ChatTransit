@@ -11,6 +11,10 @@ def check(root: Path, source: bool) -> None:
         if (root / path).is_symlink() or not (root / path).is_file():
             raise SystemExit(f"Unexpected package entry: {path}")
 
+    license_file = root / "LICENSE"
+    if not license_file.is_file() or license_file.read_bytes() != Path("LICENSE").read_bytes():
+        raise SystemExit("Missing or altered project license.")
+
     # An extracted source archive has no Git index. Its explicit copy list
     # still applies, but only a checkout can detect newly tracked files.
     if Path(".git").exists():

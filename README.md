@@ -154,4 +154,6 @@ Report the input format, failing step and a minimal synthetic example. Never att
 
 ## 📄 License
 
-A project license has yet to be selected. See the [dependency inventory](docs/DEPENDENCIES.md) and the licenses directory in the binary archive.
+ChatTransit is licensed under the [GNU Affero General Public License, version 3 only](LICENSE) (`AGPL-3.0-only`).
+
+Third-party dependencies retain their own licenses. See the [dependency inventory](docs/DEPENDENCIES.md) and the `licenses/` directory in binary archives.

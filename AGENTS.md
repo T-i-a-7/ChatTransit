@@ -4,7 +4,7 @@
 
 - Keep CI/CD off until the maintainer requests it. Leave `tools/check.yml.disabled` outside `.github/workflows/`. Run checks locally.
 - Use Git history for changes. Do not recreate a standalone changelog.
-- The project license is undecided. Leave that choice to the maintainer. The dependency inventory covers third-party code only.
+- The maintainer chose `AGPL-3.0-only`. Keep the version fixed at 3 and include the full `LICENSE` in source and binary archives. The dependency inventory covers third-party code only.
 
 ## Compatibility and privacy
 

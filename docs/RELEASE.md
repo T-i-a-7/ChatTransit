@@ -1,6 +1,6 @@
 # Release candidate guide
 
-Before public distribution, select a project license, review third-party notices and run the local checks below. No publishing step or signing key is configured.
+ChatTransit uses [AGPL-3.0-only](../LICENSE). Review third-party notices and run the local checks below. When publishing binaries, provide the corresponding source from the same commit, including build scripts and required dependency sources, alongside the downloads. No publishing step or signing key is configured.
 
 ## Build
 
@@ -19,13 +19,13 @@ tools/package.sh src
 (cd dist && sha256sum -c *.sha256)
 ```
 
-Each packaging run checks the staged files before creating the archive and verifies the resulting checksum. In a Git checkout, the source package must match the Git index. Binary packages include the README, docs and synthetic fixtures alongside the executable and notices. Review new files before staging them and updating the copy list. An extracted source tree lacks the Git index, so run the completeness check in the checkout first.
+Each packaging run checks the staged files before creating the archive and verifies the resulting checksum. In a Git checkout, the source package must match the Git index. Binary packages include the LICENSE, README, docs and synthetic fixtures alongside the executable and notices. Review new files before staging them and updating the copy list. An extracted source tree lacks the Git index, so run the completeness check in the checkout first.
 
 GitHub Actions is inactive. The original Linux workflow is preserved in `tools/check.yml.disabled` for future use.
 
 ## Dependencies
 
-tools/reviewed.json pins the package name, version and declared license for the two target dependency graphs. The packaging step checks each against Cargo metadata and includes upstream notice files. For changes, inspect the crate source, its terms, advisories and applicable notices before editing the inventory. No licensing decision for ChatTransit is implied. SHA-256 detects damaged downloads. Unsigned checksums do not authenticate the publisher.
+tools/reviewed.json pins the package name, version and declared license for the two target dependency graphs. The packaging step checks each against Cargo metadata and includes upstream notice files. For changes, inspect the crate source, its terms, advisories and applicable notices before editing the inventory. SHA-256 detects damaged downloads. Unsigned checksums do not authenticate the publisher.
 
 ## Acceptance
 

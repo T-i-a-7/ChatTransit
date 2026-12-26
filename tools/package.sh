@@ -29,7 +29,7 @@ case "$arch" in
   *) exit 2 ;;
 esac
 # Keep private exports and local build files out of both archive types.
-cp --parents README.md docs/{DEPENDENCIES,FORMATS,RELEASE,VERIFICATION}.md \
+cp --parents LICENSE README.md docs/{DEPENDENCIES,FORMATS,RELEASE,VERIFICATION}.md \
   docs/assets/{banner.svg,terminal.txt} fixtures/{branches,equal,generic,raw}.json \
   fixtures/{chat,roles}.md fixtures/demo.zip fixtures/sample.jsonl "$tmp/$name/"
 python3 tools/check_package.py "$tmp/$name" "$arch"

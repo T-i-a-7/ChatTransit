@@ -1,6 +1,6 @@
 # Linux dependency notices · x86_64-unknown-linux-musl
 
-Includes build dependencies. ChatTransit itself has no selected license.
+Includes build dependencies. These notices cover third-party packages. ChatTransit is licensed under AGPL-3.0-only.
 
 - anyhow-1.0.105 MIT OR Apache-2.0 https://github.com/dtolnay/anyhow
 - bitflags-2.13.2 MIT OR Apache-2.0 https://github.com/bitflags/bitflags
