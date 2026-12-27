@@ -70,6 +70,91 @@ impl Session {
         }))
     }
 
+    // Native v1 uses array order for siblings. Build child lists only after
+    // indexing all IDs so a child may precede its parent.
+    fn native(&mut self, v: &V) -> Result<Conversation> {
+        let lang = self.lang;
+        self.fields(
+            v,
+            &[
+                "format",
+                "version",
+                "title",
+                "active",
+                "messages",
+                "created_at",
+                "updated_at",
+            ],
+        )?;
+        ensure!(
+            v["format"] == "chattransit" && v["version"] == 1,
+            lang.native_version()
+        );
+        ensure!(
+            v["title"].is_null() || v["title"].is_string(),
+            lang.title_type()
+        );
+        let messages = v["messages"].as_array().context(lang.expected_messages())?;
+        ensure!((1..=20000).contains(&messages.len()), lang.message_count());
+        let mut nodes = serde_json::Map::new();
+        for m in messages {
+            self.fields(
+                m,
+                &["id", "parent", "role", "content", "timestamp", "model"],
+            )?;
+            let id = m["id"].as_str().context(lang.invalid_id())?;
+            ensure!(!nodes.contains_key(id), lang.invalid_id());
+            ensure!(
+                m.get("parent")
+                    .is_some_and(|p| p.is_null() || p.is_string()),
+                lang.relationship()
+            );
+            ensure!(m["content"].is_string(), lang.content_type(id));
+            ensure!(
+                m["model"].is_null() || (m["role"] == "assistant" && m["model"].is_string()),
+                lang.assistant_model(id)
+            );
+            nodes.insert(
+                id.into(),
+                json!({
+                    "parent":m["parent"], "children":[],
+                    "message":{"author":{"role":m["role"]},"content":{"parts":[m["content"]]},
+                        "create_time":m["timestamp"],"metadata":{"model_slug":m["model"]}}
+                }),
+            );
+        }
+        let active = v["active"].as_str().context(lang.relationship())?;
+        ensure!(nodes.contains_key(active), lang.relationship());
+        let mut roots = vec![];
+        for m in messages {
+            if let Some(parent) = m["parent"].as_str() {
+                let p = nodes.get_mut(parent).context(lang.relationship())?;
+                p["children"]
+                    .as_array_mut()
+                    .context(lang.relationship())?
+                    .push(m["id"].clone());
+            } else {
+                roots.push(m["id"].clone());
+            }
+        }
+        // Some providers branch before the first visible turn.
+        if roots.len() > 1 {
+            let root = (0..=nodes.len())
+                .map(|n| format!("root-{n}"))
+                .find(|key| !nodes.contains_key(key))
+                .context(lang.invalid_id())?;
+            for id in &roots {
+                nodes
+                    .get_mut(id.as_str().context(lang.invalid_id())?)
+                    .context(lang.invalid_id())?["parent"] = json!(root);
+            }
+            nodes.insert(root, json!({"parent":null,"children":roots,"message":null}));
+        }
+        self.convert(&json!({"mapping":nodes,"current_node":active,
+            "title":v["title"].as_str().unwrap_or("Conversation"),
+            "create_time":v["created_at"],"update_time":v["updated_at"]}))
+    }
+
     pub(super) fn decode(&mut self, v: &V, out: &mut Vec<Conversation>) -> Result<()> {
         let lang = self.lang;
         if v.get("role").is_some()
@@ -88,7 +173,9 @@ impl Session {
         for (i, item) in items.iter().enumerate() {
             ensure!(out.len() < 5000, lang.chat_limit());
             out.push(
-                if item.get("mapping").is_some() {
+                if item["format"] == "chattransit" {
+                    self.native(item)
+                } else if item.get("mapping").is_some() {
                     self.convert(item)
                 } else {
                     self.linear(item)

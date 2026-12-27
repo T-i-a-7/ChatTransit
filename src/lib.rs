@@ -13,7 +13,7 @@ pub use i18n::Language;
 pub use model::{Chat, Conversation, History, Message};
 use serde_json::{json, Value as V};
 
-#[derive(Debug)]
+#[derive(Debug, serde::Serialize)]
 pub struct Batch {
     pub chats: Vec<Conversation>,
     pub warnings: Vec<String>,
@@ -41,6 +41,7 @@ impl Default for Limits {
 }
 
 /// Convert files with independent language, limits and diagnostics for each call.
+#[cfg(not(target_arch = "wasm32"))]
 pub fn convert_files(paths: &[String], text_only: bool, lang: Language) -> Result<Batch> {
     Session {
         lang,
@@ -50,6 +51,7 @@ pub fn convert_files(paths: &[String], text_only: bool, lang: Language) -> Resul
 }
 
 /// JSON compatibility API for callers using English defaults.
+#[cfg(not(target_arch = "wasm32"))]
 pub fn batch(paths: &[String], md: bool) -> Result<Vec<V>> {
     convert_files(paths, md, Language::English)?
         .chats
@@ -66,6 +68,7 @@ impl Session {
             _ => {}
         }
     }
+    #[cfg(not(target_arch = "wasm32"))]
     fn run(mut self, paths: &[String], md: bool) -> Result<Batch> {
         let lang = self.lang;
         let mut out = vec![];
@@ -80,6 +83,11 @@ impl Session {
             }
             self.note(lang.file_summary(path, out.len() - start));
         }
+        self.finish(out)
+    }
+
+    fn finish(self, out: Vec<Conversation>) -> Result<Batch> {
+        let lang = self.lang;
         ensure!(!out.is_empty(), lang.no_input());
         ensure!(
             out.iter()
@@ -94,6 +102,34 @@ impl Session {
         })
     }
 }
+/// Same format dispatch, validation and resource limits as one CLI input.
+pub fn convert_bytes(name: &str, data: Vec<u8>, lang: Language) -> Result<Batch> {
+    let mut session = Session {
+        lang,
+        ..Default::default()
+    };
+    session.limits.bytes = session
+        .limits
+        .bytes
+        .checked_sub(data.len() as u64)
+        .context(lang.batch_bytes())?;
+    let mut chats = Vec::new();
+    session.decode_file(name, data, false, &mut chats)?;
+    session.finish(chats)
+}
+
+#[cfg(target_arch = "wasm32")]
+#[wasm_bindgen::prelude::wasm_bindgen]
+pub fn import_file(name: &str, data: Vec<u8>, italian: bool) -> Result<String, String> {
+    let lang = if italian {
+        Language::Italian
+    } else {
+        Language::English
+    };
+    let batch = convert_bytes(name, data, lang).map_err(|e| format!("{e:#}"))?;
+    serde_json::to_string(&batch).map_err(|e| e.to_string())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

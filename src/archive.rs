@@ -1,8 +1,5 @@
 use super::*;
-use std::{
-    fs::File,
-    io::{Cursor, Read},
-};
+use std::io::{Cursor, Read};
 fn read(lang: Language, r: impl Read, budget: &mut u64) -> Result<Vec<u8>> {
     let mut b = vec![];
     r.take(*budget + 1).read_to_end(&mut b)?;
@@ -14,11 +11,12 @@ pub(super) fn is_lines(name: &str) -> bool {
     name.ends_with(".jsonl") || name.ends_with(".ndjson")
 }
 impl Session {
+    #[cfg(not(target_arch = "wasm32"))]
     pub(super) fn load(&mut self, path: &str, md: bool, out: &mut Vec<Conversation>) -> Result<()> {
         let lang = self.lang;
         let budget = &mut self.limits.bytes;
         use std::os::unix::fs::OpenOptionsExt;
-        let f = File::options()
+        let f = std::fs::File::options()
             .read(true)
             .custom_flags(libc::O_NONBLOCK | libc::O_NOFOLLOW)
             .open(path)
@@ -26,6 +24,17 @@ impl Session {
         let meta = f.metadata()?;
         ensure!(meta.is_file() && meta.len() <= *budget, lang.regular_file());
         let data = read(lang, f, budget)?;
+        self.decode_file(path, data, md, out)
+    }
+
+    pub(super) fn decode_file(
+        &mut self,
+        path: &str,
+        data: Vec<u8>,
+        md: bool,
+        out: &mut Vec<Conversation>,
+    ) -> Result<()> {
+        let lang = self.lang;
         let lower = path.to_lowercase();
         if !lower.ends_with(".zip") {
             let text = lower.ends_with(".md") || lower.ends_with(".txt");

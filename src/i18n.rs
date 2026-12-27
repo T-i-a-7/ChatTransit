@@ -72,6 +72,7 @@ messages! {
     incomplete_member => ("incomplete ZIP member", "voce ZIP incompleta"),
 
     // Input formats
+    native_version => ("Unsupported ChatTransit format or version", "Formato o versione ChatTransit non supportati"),
     expected_object => ("expected a JSON object", "atteso oggetto JSON"),
     timestamp => ("invalid timestamp, use Unix seconds", "timestamp non valido, servono secondi Unix"),
     title_type => ("title must be text", "titolo non testuale"),

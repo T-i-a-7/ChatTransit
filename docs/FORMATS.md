@@ -3,6 +3,7 @@
 | Source | Accepted input | Conversion |
 |---|---|---|
 | ChatGPT / AI Archive | Single mapping object, array of mapping objects, raw.json, conversations.json or numbered conversations-000.json files | Rebuild parent links, sibling order, active path and alternative branches |
+| ChatTransit v1 | Single native document or array of documents | Rebuild branches in array order and preserve the active endpoint |
 | Generic JSON | Array of messages, object with messages, or array of such objects | Linear conversation in input order |
 | JSON Lines | .jsonl or .ndjson, one supported conversation per nonblank line | Each record is independent. See [sample](../fixtures/sample.jsonl) |
 | Markdown / TXT | UTF-8, optional BOM | One verbatim user message by default. An initial H1 supplies the title |
@@ -37,3 +38,20 @@ Hi
 - ChatGPT text parts are joined with line breaks. Missing active node selects the last reachable message with a warning. Fractional seconds are truncated. Open WebUI may supply the import time for missing dates. Model names are hints, with chatgpt as fallback.
 - In automatic ZIP mode official conversations or raw files take priority, followed by other JSON, then text. Mixing official and raw members requires separate files. Known index and metadata files are skipped. Text mode selects all MD/TXT entries and can include repeated branch transcripts. No automatic deduplication.
 - Limits per run include 256 files, 128 MiB of inputs including selected decompressed bytes, 5,000 chats and 100,000 output messages. Each chat allows 20,000 nodes. The JSON validation pass limits nesting to 64 levels, values to 1.5 million per batch, collections to 20,000 entries, keys to 4 KiB and strings to 8 MiB. Individual text documents are limited to 8 MiB. Diagnostics are capped at 128 entries with a truncation notice. ZIP64, split archives, unsafe member paths, symbolic links, more than 10,000 entries and extreme compression ratios are rejected. For a large official export, select the individual conversation files in smaller groups. RAM use can exceed input size. These checks do not provide a sandbox for hostile data.
+
+## ChatTransit JSON v1
+
+```json
+{
+  "format": "chattransit",
+  "version": 1,
+  "active": "m3",
+  "messages": [
+    {"id":"m1","parent":null,"role":"user","content":"Which route?"},
+    {"id":"m2","parent":"m1","role":"assistant","content":"Take the train."},
+    {"id":"m3","parent":"m1","role":"assistant","content":"Try the ferry."}
+  ]
+}
+```
+
+IDs are unique within the conversation. Each parent must be an existing ID or explicit null. Multiple roots represent independent excerpts. The order of siblings follows the message array. The active ID must exist. Optional conversation fields are `title`, `created_at` and `updated_at`. Each message may have a `timestamp`, and assistant messages may have a `model`. Dates are Unix seconds. Unknown fields, dangling links, cycles and unsupported versions are rejected.

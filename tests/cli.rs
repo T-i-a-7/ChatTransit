@@ -387,3 +387,52 @@ fn typed_history_preserves_root_and_omits_absent_fields() {
     assert_eq!(history["currentId"], "a");
     assert_eq!(chat["messages"][1], history["messages"]["a"]);
 }
+
+#[test]
+fn native_siblings_follow_input_order_even_before_parent() {
+    let v = serde_json::json!({"format":"chattransit","version":1,"active":"b","messages":[
+        {"id":"z","parent":"root","role":"assistant","content":"Z"},
+        {"id":"b","parent":"root","role":"assistant","content":"B"},
+        {"id":"root","parent":null,"role":"user","content":"Q"}
+    ]});
+    let parse = |v: &Value| {
+        chattransit::convert_bytes(
+            "test.json",
+            serde_json::to_vec(v).unwrap(),
+            chattransit::Language::English,
+        )
+    };
+    let chat = &parse(&v).unwrap().chats[0].chat;
+    assert_eq!(chat.history.messages["root"].children_ids, ["z", "b"]);
+    assert_eq!(chat.messages[1].content, "B");
+    for (field, val) in [
+        ("active", serde_json::json!("missing")),
+        ("version", serde_json::json!(2)),
+        ("title", serde_json::json!(false)),
+    ] {
+        let mut bad = v.clone();
+        bad[field] = val;
+        assert!(parse(&bad).is_err());
+    }
+    for (field, val) in [("parent", "missing"), ("parent", "z"), ("id", "b")] {
+        let mut bad = v.clone();
+        bad["messages"][0][field] = serde_json::json!(val);
+        assert!(parse(&bad).is_err());
+    }
+}
+#[test]
+fn native_selection_can_have_multiple_roots() {
+    let result = chattransit::convert_bytes(
+        "excerpt.json",
+        br#"{"format":"chattransit","version":1,"active":"b","messages":[
+        {"id":"root-0","parent":null,"role":"user","content":"one"},
+        {"id":"b","parent":null,"role":"assistant","content":"two"}]}"#
+            .to_vec(),
+        chattransit::Language::Italian,
+    )
+    .unwrap();
+    let chat = &result.chats[0].chat;
+    assert_eq!(chat.history.messages.len(), 2);
+    assert_eq!(chat.messages.len(), 1);
+    assert_eq!(chat.messages[0].id, "b");
+}

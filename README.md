@@ -12,8 +12,11 @@
 
 ChatTransit is a small Rust converter with a scriptable CLI and a keyboard interface in English or Italian. It reads local chat archives, checks message relationships and builds native Open WebUI JSON. Use it when you want to keep alternative answers, combine several files or review a conversion before importing.
 
-> [!TIP]
-> With [AI Archive](https://thekester.github.io/chatgpt-export/), enable raw JSON. Markdown can preserve the words but may omit speaker labels and alternate branches.
+## Browser extension · developer preview
+
+[Install or build ChatTransit for Chromium and Firefox](docs/EXTENSION.md). Open a local ChatGPT export, compare alternate replies and keep all branches, selected paths or individual messages. Try the built-in example before opening a private archive.
+
+The extension uses the browser context menu for text you select. It has no site or history permissions. For complete branches, import a ZIP or raw JSON. The shared Rust engine runs locally via WebAssembly.
 
 ## Quick start on Linux
 
@@ -104,6 +107,7 @@ chattransit/
 │   ├── model.rs      typed Open WebUI output
 │   ├── i18n.rs       English and Italian messages
 │   └── formats.rs    linear JSON and explicit transcripts
+├── extension/        Svelte browser editor, manifests and tests
 ├── docs/             formats, verification and release guide
 ├── fixtures/         synthetic examples only
 ├── tests/            CLI and malformed input cases
