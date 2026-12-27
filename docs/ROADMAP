@@ -1,0 +1,21 @@
+# ChatTransit roadmap
+
+These features are planned. No release dates have been set.
+
+## Distribution
+
+- Publish standalone portable Linux executables for x86_64 and ARM64 alongside the full archives.
+- Add native Linux packages, starting with .deb, .rpm and an AUR package.
+
+## Maintenance commands
+
+- `chattransit update --check` should report whether a newer stable release exists.
+- `chattransit update` should verify and install a release on explicit request.
+- `chattransit uninstall` should remove only files owned by the installer and preserve conversations.
+
+Keep ordinary conversions offline and respect package manager ownership.
+
+## Platforms
+
+- Add Windows support, including native paths, terminal behavior and installation.
+- Add macOS support and test on Apple Silicon and Intel.
