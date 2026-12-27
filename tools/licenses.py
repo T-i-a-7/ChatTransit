@@ -26,7 +26,8 @@ approved = json.loads(pathlib.Path("tools/reviewed.json").read_text())
 out.mkdir(parents=True, exist_ok=True)
 with (out / "NOTICE.md").open("w") as notice:
     print(
-        "# Linux dependency notices · "
+        ("# WebAssembly" if target.startswith("wasm") else "# Linux")
+        + " dependency notices · "
         + target
         + "\n\nIncludes build dependencies. These notices cover third-party packages. ChatTransit is licensed under AGPL-3.0-only.\n",
         file=notice,

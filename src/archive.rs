@@ -11,6 +11,7 @@ pub(super) fn is_lines(name: &str) -> bool {
     name.ends_with(".jsonl") || name.ends_with(".ndjson")
 }
 impl Session {
+    #[cfg(not(target_arch = "wasm32"))]
     pub(super) fn load(&mut self, path: &str, md: bool, out: &mut Vec<Conversation>) -> Result<()> {
         let lang = self.lang;
         let budget = &mut self.limits.bytes;

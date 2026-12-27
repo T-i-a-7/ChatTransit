@@ -19,3 +19,7 @@ __pycache__/
 .env
 .env.*
 !.env.example
+
+/extension/node_modules/
+/extension/dist/
+/extension/generated/
