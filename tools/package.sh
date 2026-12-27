@@ -16,8 +16,6 @@ case "$arch" in
     name=chattransit-$version-src
     mkdir "$tmp/$name"
     cp --parents tools/check.yml.disabled .gitignore AGENTS.md Cargo.toml Cargo.lock \
-      extension/{build.sh,index.html,popup.html,package.json,package-lock.json,package.mjs,tsconfig.json,vite.config.js} \
-      extension/src/*.{ts,css,svelte} extension/static/{icon.png,icon.svg,menu.js} extension/tests/*.mjs \
       src/*.rs tests/*.rs tools/*.py tools/package.sh tools/reviewed.json "$tmp/$name/"
     ;;
   x86_64|aarch64)
@@ -31,7 +29,7 @@ case "$arch" in
   *) exit 2 ;;
 esac
 # Keep private exports and local build files out of both archive types.
-cp --parents LICENSE README.md docs/{EXTENSION,DEPENDENCIES,FORMATS,RELEASE,VERIFICATION}.md \
+cp --parents LICENSE README.md docs/{DEPENDENCIES,FORMATS,RELEASE,VERIFICATION}.md \
   docs/assets/terminal.txt fixtures/{branches,equal,generic,raw}.json \
   fixtures/{chat,roles}.md fixtures/demo.zip fixtures/sample.jsonl "$tmp/$name/"
 python3 tools/check_package.py "$tmp/$name" "$arch"

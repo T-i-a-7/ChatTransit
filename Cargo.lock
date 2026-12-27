@@ -43,7 +43,6 @@ dependencies = [
  "serde_json",
  "tempfile",
  "unicode-width",
- "wasm-bindgen",
  "zip",
 ]
 

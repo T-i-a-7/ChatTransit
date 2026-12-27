@@ -7,23 +7,15 @@ description = "Convert local chat archives to Open WebUI JSON while preserving c
 repository = "https://github.com/T-i-a-7/ChatTransit"
 readme = "README.md"
 
-[lib]
-crate-type = ["rlib", "cdylib"]
-
 [dependencies]
 anyhow = "1"
-serde = { version = "1", features = ["derive"] }
-serde_json = "1"
-zip = { version = "9.0.5", default-features = false, features = ["deflate"] }
-
-[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
 crossterm = { version = "0.29", default-features = false, features = ["events"] }
 libc = "0.2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
 tempfile = "3"
 unicode-width = "0.2"
-
-[target.'cfg(target_arch = "wasm32")'.dependencies]
-wasm-bindgen = "=0.2.131"
+zip = { version = "9.0.5", default-features = false, features = ["deflate"] }
 
 [profile.release]
 strip = true
