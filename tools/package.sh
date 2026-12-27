@@ -15,7 +15,7 @@ case "$arch" in
   src)
     name=chattransit-$version-src
     mkdir "$tmp/$name"
-    cp --parents tools/check.yml.disabled .gitignore AGENTS.md Cargo.toml Cargo.lock \
+    cp --parents .github/workflows/{ci,release}.yml .gitignore AGENTS.md Cargo.toml Cargo.lock \
       src/*.rs tests/*.rs tests/installer.py tools/*.py tools/package.sh tools/sign-release.sh tools/reviewed.json "$tmp/$name/"
     ;;
   x86_64|aarch64)
