@@ -4,7 +4,6 @@ import os, pty, json, subprocess, termios, fcntl, struct, select, tempfile, shut
 import pyte
 
 binary = pathlib.Path(sys.argv[1]).resolve()
-lang = sys.argv[2] if len(sys.argv) > 2 else "en"
 for width, height in [(72, 17), (40, 11), (30, 8)]:
     with tempfile.TemporaryDirectory() as tmp:
         for name in ["demo.zip", "generic.json", "roles.md"]:
@@ -19,7 +18,7 @@ for width, height in [(72, 17), (40, 11), (30, 8)]:
             else []
         )
         p = subprocess.Popen(
-            runner + [binary, "--lang", lang],
+            runner + [binary],
             cwd=tmp,
             stdin=slave,
             stdout=slave,
@@ -41,13 +40,13 @@ for width, height in [(72, 17), (40, 11), (30, 8)]:
 
         first = send()
         if width < 35:
-            assert ("Minimo" if lang == "it" else "Minimum") in first, first
+            assert "Minimum" in first, first
             send(b"\x1b")
         elif width == 40:
             assert "ChatTransit" in first, first
             bad = send(b"\x1b[F v")
             print(bad)
-            assert ("duplicata" if lang == "it" else "duplicate") in bad, bad
+            assert "duplicate" in bad, bad
             send(b"\x1b")
             send(b"\x03")
         else:

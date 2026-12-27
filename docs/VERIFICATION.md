@@ -49,7 +49,7 @@ set -e
 bin="$PWD/target/x86_64-unknown-linux-musl/release/chattransit"
 export FIREFOX="$(command -v firefox-esr)"
 export GECKODRIVER="$(command -v geckodriver)"
-for lang in en it; do python tools/pty_test.py "$bin" "$lang"; done
+python tools/pty_test.py "$bin"
 for run in A B C; do python tools/browser.py "$run" "$bin"; done
 tmp=$(mktemp -d)
 "$bin" -o "$tmp/import.json" fixtures/demo.zip fixtures/generic.json fixtures/roles.md fixtures/chat.md fixtures/equal.json fixtures/sample.jsonl

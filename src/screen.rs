@@ -27,10 +27,10 @@ fn fit(s: &str, width: usize) -> String {
     }
     out
 }
-fn list(lang: Language, dir: &Path) -> Result<Vec<PathBuf>> {
+fn list(dir: &Path) -> Result<Vec<PathBuf>> {
     let mut files = vec![];
     for (i, e) in fs::read_dir(dir)?.enumerate() {
-        ensure!(i < 10000, lang.large_directory());
+        ensure!(i < 10000, messages::LARGE_DIRECTORY);
         let e = e?;
         let t = e.file_type()?;
         let p = e.path();
@@ -59,9 +59,9 @@ enum Pane {
     Notes,
     Selected,
 }
-pub fn run(lang: Language) -> Result<()> {
+pub fn run() -> Result<()> {
     let mut dir = std::env::current_dir()?;
-    let mut files = list(lang, &dir)?;
+    let mut files = list(&dir)?;
     terminal::enable_raw_mode()?;
     let guard = Guard;
     let mut out = io::stdout();
@@ -84,11 +84,11 @@ pub fn run(lang: Language) -> Result<()> {
         let size = h.saturating_sub(if expanded { 12 } else { 7 }).max(1);
         let mut lines: Vec<(String, bool)> = vec![];
         let title = match pane {
-            Pane::Files => lang.files_title(),
-            Pane::Selected => lang.queue(),
-            Pane::Review => lang.review(),
-            Pane::Notes => lang.diagnostics(),
-            Pane::Output => lang.save(),
+            Pane::Files => messages::FILES_TITLE,
+            Pane::Selected => messages::QUEUE,
+            Pane::Review => messages::REVIEW,
+            Pane::Notes => messages::DIAGNOSTICS,
+            Pane::Output => messages::SAVE,
         };
         lines.push((format!(" ChatTransit   /   {title}"), true));
         let mut items = vec![];
@@ -106,13 +106,13 @@ pub fn run(lang: Language) -> Result<()> {
                     items.push(format!("{icon} {name}"))
                 }
                 (
-                    lang.selected(
+                    messages::selected(
                         selected.len(),
-                        if md { lang.text() } else { "auto" },
+                        if md { messages::TEXT } else { "auto" },
                         dir.display(),
                     ),
-                    lang.move_files(),
-                    lang.file_keys(),
+                    messages::MOVE_FILES,
+                    messages::FILE_KEYS,
                 )
             }
             Pane::Selected => {
@@ -129,21 +129,26 @@ pub fn run(lang: Language) -> Result<()> {
                     })
                     .collect();
                 (
-                    lang.files(items.len()),
-                    lang.move_queue(),
-                    lang.queue_keys(),
+                    messages::files(items.len()),
+                    messages::MOVE_QUEUE,
+                    messages::QUEUE_KEYS,
                 )
             }
             Pane::Review => {
                 for (i, c) in chats.iter().enumerate() {
                     let tree = &c.chat.history;
                     let leaves = tree.leaves();
-                    items.push(lang.chat_row(i + 1, tree.messages.len(), leaves, short(&c.title)))
+                    items.push(messages::chat_row(
+                        i + 1,
+                        tree.messages.len(),
+                        leaves,
+                        short(&c.title),
+                    ))
                 }
                 (
-                    lang.review_counts(selected.len(), chats.len(), notes.len()),
-                    lang.move_chat(),
-                    lang.review_keys(),
+                    messages::review_counts(selected.len(), chats.len(), notes.len()),
+                    messages::MOVE_CHAT,
+                    messages::REVIEW_KEYS,
                 )
             }
             Pane::Notes => {
@@ -161,7 +166,7 @@ pub fn run(lang: Language) -> Result<()> {
                     }
                     items.push(part)
                 }
-                (lang.details().into(), lang.scroll(), lang.back())
+                (messages::DETAILS.into(), messages::SCROLL, messages::BACK)
             }
             Pane::Output => {
                 let mut tail = dest
@@ -180,9 +185,9 @@ pub fn run(lang: Language) -> Result<()> {
                     tail.into_iter().collect::<String>()
                 ));
                 (
-                    lang.output_hint().into(),
-                    lang.edit_path(),
-                    lang.confirm_keys(),
+                    messages::OUTPUT_HINT.into(),
+                    messages::EDIT_PATH,
+                    messages::CONFIRM_KEYS,
                 )
             }
         };
@@ -206,18 +211,18 @@ pub fn run(lang: Language) -> Result<()> {
                 .find_map(|m| m.model.as_deref())
                 .unwrap_or("—");
             lines.push(("─".repeat(w.saturating_sub(1).min(110)), false));
-            lines.push((lang.active_path(path.len()), true));
-            lines.push((lang.model(model), false));
+            lines.push((messages::active_path(path.len()), true));
+            lines.push((messages::model(model), false));
             lines.push((
-                lang.last_role(path.last().map_or("—", |m| m.role.as_str())),
+                messages::last_role(path.last().map_or("—", |m| m.role.as_str())),
                 false,
             ));
-            lines.push((lang.attachments().into(), false));
+            lines.push((messages::ATTACHMENTS.into(), false));
         }
         let info = if !msg.is_empty() {
             msg.clone()
         } else if pane == Pane::Review && private {
-            lang.preview_text(short(
+            messages::preview_text(short(
                 chats[pos]
                     .chat
                     .messages
@@ -225,20 +230,23 @@ pub fn run(lang: Language) -> Result<()> {
                     .map_or("", |m| m.content.as_str()),
             ))
         } else if pane == Pane::Review {
-            lang.unix_time(
+            messages::unix_time(
                 chats[pos]
                     .created_at
                     .map(|n| n.to_string())
-                    .unwrap_or_else(|| lang.missing().into()),
+                    .unwrap_or_else(|| messages::MISSING.into()),
             )
         } else if len == 0 {
-            lang.empty().into()
+            messages::EMPTY.into()
         } else {
             format!("{} / {}", pos + 1, len)
         };
         lines.extend([(info, false), (help.into(), false), (keys.into(), false)]);
         if h < 9 || w < 34 {
-            lines = vec![(lang.minimum().into(), true), (lang.quit().into(), false)]
+            lines = vec![
+                (messages::MINIMUM.into(), true),
+                (messages::QUIT.into(), false),
+            ]
         }
         queue!(out, MoveTo(0, 0), Clear(ClearType::All))?;
         for (i, (s, accent)) in lines.iter().take(h).enumerate() {
@@ -281,10 +289,10 @@ pub fn run(lang: Language) -> Result<()> {
                 }
                 K::Enter => {
                     let path = expand(&dest);
-                    match save(lang, &path, &chats) {
+                    match save(&path, &chats) {
                         Ok(()) => {
                             drop(guard);
-                            println!("{}", lang.saved_count(path, chats.len()));
+                            println!("{}", messages::saved_count(path, chats.len()));
                             return Ok(());
                         }
                         Err(e) => msg = format!("! {e:#}"),
@@ -341,11 +349,11 @@ pub fn run(lang: Language) -> Result<()> {
             }
             K::Char('v') if matches!(pane, Pane::Selected | Pane::Files) => {
                 chats.clear();
-                match convert_files(&selected, md, lang) {
+                match convert_files(&selected, md) {
                     Ok(v) => {
                         chats = v.chats;
                         notes = v.warnings;
-                        notes.push(lang.excluded().into());
+                        notes.push(messages::EXCLUDED.into());
                         pane = Pane::Review;
                         pos = 0;
                         private = false
@@ -353,7 +361,7 @@ pub fn run(lang: Language) -> Result<()> {
                     Err(e) => {
                         let detail = format!("{e:#}");
                         msg = format!("! {}", detail.rsplit(": ").next().unwrap_or(&detail));
-                        notes = vec![detail, lang.correct_file().into()];
+                        notes = vec![detail, messages::CORRECT_FILE.into()];
                         review_pos = 0;
                         if !selected.is_empty() {
                             pane = Pane::Notes;
@@ -370,7 +378,7 @@ pub fn run(lang: Language) -> Result<()> {
                 };
                 if let Some(p) = target {
                     if p.is_dir() {
-                        match list(lang, &p) {
+                        match list(&p) {
                             Ok(v) => {
                                 dir = p;
                                 files = v;
@@ -384,10 +392,10 @@ pub fn run(lang: Language) -> Result<()> {
                         } else if selected.len() < 256 {
                             selected.push(s.into())
                         } else {
-                            msg = lang.maximum_files().into()
+                            msg = messages::MAXIMUM_FILES.into()
                         }
                     } else {
-                        msg = lang.invalid_path().into()
+                        msg = messages::INVALID_PATH.into()
                     }
                 }
             }

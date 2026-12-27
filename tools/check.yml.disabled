@@ -32,9 +32,7 @@ jobs:
           cargo test --release --locked --target "$TARGET"
           python3 -m venv .venv
           .venv/bin/pip install pyte==0.8.2
-          for lang in en it; do
-            .venv/bin/python tools/pty_test.py "target/$TARGET/release/chattransit" "$lang"
-          done
+          .venv/bin/python tools/pty_test.py "target/$TARGET/release/chattransit"
       - if: matrix.arch == 'x86_64'
         run: |
           cargo install cargo-audit --version 0.23.0 --locked

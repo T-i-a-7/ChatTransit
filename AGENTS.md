@@ -10,7 +10,7 @@
 
 - Ponte was the previous name. Keep reading `<!-- ponte:v1 -->` so old transcripts retain their turns. Use `<!-- chattransit:v1 -->` in new examples. Ordinary headings can be quoted conversation text and must never imply speaker changes on their own.
 - Keep conversion offline. Use synthetic chats for fixtures, screenshots and reports. Keep private exports and the original handoff in ignored storage. Review each new fixture before adding it to the archive list in `tools/package.sh`.
-- Keep English and Italian UI changes paired. For terminal changes, run `tools/pty_test.py` in both languages with the release binary and pyte (see `docs/VERIFICATION.md`).
+- Keep the interface and diagnostics in English. Preserve the original language of conversation content. For terminal changes, run `tools/pty_test.py` with the release binary and pyte (see `docs/VERIFICATION.md`).
 
 ## Evidence for releases
 

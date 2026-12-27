@@ -115,7 +115,7 @@ fn safe_paths() {
 #[test]
 fn tui() {
     let d = tempfile::tempdir().unwrap();
-    let dest = d.path().join("con spazi.json");
+    let dest = d.path().join("with spaces.json");
     let mut c = executable()
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
@@ -123,7 +123,7 @@ fn tui() {
         .unwrap();
     writeln!(
         c.stdin.take().unwrap(),
-        "1\nfixtures/roles.md\nfixtures/chat.md\nfixtures/generic.json\n\n{}\ns",
+        "1\nfixtures/roles.md\nfixtures/chat.md\nfixtures/generic.json\n\n{}\ny",
         dest.display()
     )
     .unwrap();
@@ -232,30 +232,15 @@ fn json_lines() {
     assert!(!r.status.success() && String::from_utf8_lossy(&r.stderr).contains("JSONL line 3"));
 }
 #[test]
-fn language_and_portability() {
+fn english_ui_preserves_conversation_text() {
     let dir = tempfile::tempdir().unwrap();
-    let mut results = vec![];
-    for lang in ["en", "it"] {
-        let path = dir.path().join(format!("{lang}.json"));
-        let run = run(&[
-            "--lang",
-            lang,
-            "-o",
-            path.to_str().unwrap(),
-            "fixtures/branches.json",
-        ]);
-        assert!(run.status.success());
-        assert!(
-            String::from_utf8_lossy(&run.stdout).contains(if lang == "it" {
-                "Salvato"
-            } else {
-                "Saved"
-            })
-        );
-        results.push(fs::read(path).unwrap());
-    }
-    assert_eq!(results[0], results[1]);
-    assert!(!run(&["--lang", "unknown"]).status.success());
+    let path = dir.path().join("chat.json");
+    let output = run(&["-o", path.to_str().unwrap(), "fixtures/generic.json"]);
+    assert!(output.status.success());
+    assert!(String::from_utf8_lossy(&output.stdout).contains("Saved to"));
+    let data: Value = serde_json::from_slice(&fs::read(path).unwrap()).unwrap();
+    assert_eq!(data[0]["chat"]["messages"][0]["content"], "Perché?");
+    assert!(!run(&["--lang", "it", "--help"]).status.success());
 }
 #[test]
 fn generated_trees() {
@@ -338,40 +323,23 @@ fn legacy_header() {
 }
 
 #[test]
-fn help_lists_the_same_switches_in_both_languages() {
-    for lang in ["en", "it"] {
-        let output = run(&["--lang", lang, "--help"]);
-        assert!(output.status.success());
-        let help = String::from_utf8(output.stdout).unwrap();
-        for flag in [
-            "--lang en|it",
-            "--simple",
-            "--md",
-            "-o ",
-            "--check",
-            "--help",
-            "--version",
-        ] {
-            assert!(help.contains(flag), "{lang}: {flag}");
-        }
+fn help_lists_supported_switches() {
+    let output = run(&["--help"]);
+    assert!(output.status.success());
+    let help = String::from_utf8(output.stdout).unwrap();
+    assert!(!help.contains("--lang"));
+    for flag in ["--simple", "--md", "-o ", "--check", "--help", "--version"] {
+        assert!(help.contains(flag), "{flag}");
     }
 }
 
 #[test]
-fn independent_reports_preserve_the_same_import() {
-    use chattransit::{convert_files, Language};
-    let files = ["fixtures/chat.md".to_string()];
-    let it = convert_files(&files, false, Language::Italian).unwrap();
-    let en = convert_files(&files, false, Language::English).unwrap();
-    assert!(it.warnings[0].contains("trascrizione integrale"));
-    assert!(en.warnings[0].contains("verbatim transcript"));
-    assert_eq!(it.warnings.len(), en.warnings.len());
-    assert_eq!(
-        serde_json::to_value(&it.chats).unwrap(),
-        serde_json::to_value(&en.chats).unwrap()
-    );
-    assert_eq!(en.chats[0].chat.history.leaves(), 1);
-    let next = convert_files(&["fixtures/generic.json".into()], false, Language::English).unwrap();
+fn diagnostics_are_scoped_to_each_import() {
+    use chattransit::convert_files;
+    let report = convert_files(&["fixtures/chat.md".into()], false).unwrap();
+    assert!(report.warnings[0].contains("verbatim transcript"));
+    assert_eq!(report.chats[0].chat.history.leaves(), 1);
+    let next = convert_files(&["fixtures/generic.json".into()], false).unwrap();
     assert!(next.warnings.iter().all(|note| !note.contains("chat.md")));
 }
 
@@ -395,13 +363,7 @@ fn native_siblings_follow_input_order_even_before_parent() {
         {"id":"b","parent":"root","role":"assistant","content":"B"},
         {"id":"root","parent":null,"role":"user","content":"Q"}
     ]});
-    let parse = |v: &Value| {
-        chattransit::convert_bytes(
-            "test.json",
-            serde_json::to_vec(v).unwrap(),
-            chattransit::Language::English,
-        )
-    };
+    let parse = |v: &Value| chattransit::convert_bytes("test.json", serde_json::to_vec(v).unwrap());
     let chat = &parse(&v).unwrap().chats[0].chat;
     assert_eq!(chat.history.messages["root"].children_ids, ["z", "b"]);
     assert_eq!(chat.messages[1].content, "B");
@@ -428,7 +390,6 @@ fn native_selection_can_have_multiple_roots() {
         {"id":"root-0","parent":null,"role":"user","content":"one"},
         {"id":"b","parent":null,"role":"assistant","content":"two"}]}"#
             .to_vec(),
-        chattransit::Language::Italian,
     )
     .unwrap();
     let chat = &result.chats[0].chat;

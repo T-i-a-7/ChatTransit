@@ -1,9 +1,9 @@
 use super::*;
 use std::io::{Cursor, Read};
-fn read(lang: Language, r: impl Read, budget: &mut u64) -> Result<Vec<u8>> {
+fn read(r: impl Read, budget: &mut u64) -> Result<Vec<u8>> {
     let mut b = vec![];
     r.take(*budget + 1).read_to_end(&mut b)?;
-    ensure!(b.len() as u64 <= *budget, lang.batch_bytes());
+    ensure!(b.len() as u64 <= *budget, messages::BATCH_BYTES);
     *budget -= b.len() as u64;
     Ok(b)
 }
@@ -12,17 +12,19 @@ pub(super) fn is_lines(name: &str) -> bool {
 }
 impl Session {
     pub(super) fn load(&mut self, path: &str, md: bool, out: &mut Vec<Conversation>) -> Result<()> {
-        let lang = self.lang;
         let budget = &mut self.limits.bytes;
         use std::os::unix::fs::OpenOptionsExt;
         let f = std::fs::File::options()
             .read(true)
             .custom_flags(libc::O_NONBLOCK | libc::O_NOFOLLOW)
             .open(path)
-            .context(lang.open_file())?;
+            .context(messages::OPEN_FILE)?;
         let meta = f.metadata()?;
-        ensure!(meta.is_file() && meta.len() <= *budget, lang.regular_file());
-        let data = read(lang, f, budget)?;
+        ensure!(
+            meta.is_file() && meta.len() <= *budget,
+            messages::REGULAR_FILE
+        );
+        let data = read(f, budget)?;
         self.decode_file(path, data, md, out)
     }
 
@@ -33,13 +35,12 @@ impl Session {
         md: bool,
         out: &mut Vec<Conversation>,
     ) -> Result<()> {
-        let lang = self.lang;
         let lower = path.to_lowercase();
         if !lower.ends_with(".zip") {
             let text = lower.ends_with(".md") || lower.ends_with(".txt");
             ensure!(
                 text || (!md && (lower.ends_with(".json") || is_lines(&lower))),
-                lang.extensions()
+                messages::EXTENSIONS
             );
             return self.document(path, &data, text, out);
         }
@@ -61,19 +62,19 @@ impl Session {
                 }
                 Some((i, end))
             })
-            .context(lang.truncated_zip())?;
+            .context(messages::TRUNCATED_ZIP)?;
         let entries = u16::from_le_bytes([tail[10], tail[11]]) as usize;
         ensure!(
             entries <= 10000
                 && tail[4..8] == [0; 4]
                 && tail[8..10] == tail[10..12]
                 && (pos < 20 || &data[pos - 20..pos - 16] != b"PK\x06\x07"),
-            lang.zip_limits()
+            messages::ZIP_LIMITS
         );
-        let mut z = zip::ZipArchive::new(Cursor::new(data)).context(lang.unreadable_zip())?;
+        let mut z = zip::ZipArchive::new(Cursor::new(data)).context(messages::UNREADABLE_ZIP)?;
         ensure!(
             z.len() == entries && !z.has_duplicate_names(),
-            lang.duplicate_entries()
+            messages::DUPLICATE_ENTRIES
         );
         let mut raw = vec![];
         let mut official = vec![];
@@ -89,7 +90,7 @@ impl Session {
                     && e.enclosed_name().is_some()
                     && !e.name()?.contains('\\')
                     && !e.is_symlink(),
-                lang.unsafe_path(i + 1)
+                messages::unsafe_path(i + 1)
             );
             let name = e.name()?.to_lowercase();
             let b = name.rsplit('/').next().unwrap_or(&name);
@@ -119,10 +120,10 @@ impl Session {
         }
         ensure!(
             md || raw.is_empty() || official.is_empty(),
-            lang.mixed_exports()
+            messages::MIXED_EXPORTS
         );
         if !md && (!official.is_empty() || !raw.is_empty()) && !generic.is_empty() {
-            self.note(lang.skipped_json(generic.len()));
+            self.note(messages::skipped_json(generic.len()));
         }
         let (selected, text) = if md {
             (docs, true)
@@ -135,11 +136,11 @@ impl Session {
         } else {
             (docs, true)
         };
-        ensure!(!selected.is_empty(), lang.empty_zip());
-        self.note(lang.selected_entries(selected.len(), z.len()));
+        ensure!(!selected.is_empty(), messages::EMPTY_ZIP);
+        self.note(messages::selected_entries(selected.len(), z.len()));
         for i in selected {
             let budget = &mut self.limits.bytes;
-            let e = z.by_index(i).context(lang.compression())?;
+            let e = z.by_index(i).context(messages::COMPRESSION)?;
             let name = e.name()?.into_owned();
             ensure!(
                 e.size() <= *budget
@@ -147,15 +148,15 @@ impl Session {
                         <= e.compressed_size()
                             .saturating_mul(300)
                             .saturating_add(1048576),
-                lang.zip_ratio(name)
+                messages::zip_ratio(name)
             );
             let expected = e.size();
             let mut limit = expected.min(*budget);
-            let bytes = read(lang, e, &mut limit).context(lang.corrupt_zip())?;
-            ensure!(bytes.len() as u64 == expected, lang.incomplete_member());
+            let bytes = read(e, &mut limit).context(messages::CORRUPT_ZIP)?;
+            ensure!(bytes.len() as u64 == expected, messages::INCOMPLETE_MEMBER);
             *budget -= expected;
             self.document(&name, &bytes, text, out)
-                .with_context(|| lang.entry(name))?;
+                .with_context(|| messages::entry(name))?;
         }
         Ok(())
     }

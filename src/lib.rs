@@ -3,13 +3,12 @@ mod archive;
 mod convert;
 mod document;
 mod formats;
-mod i18n;
+pub mod messages;
 mod model;
 mod strict;
 
 use anyhow::{ensure, Context, Result};
 use convert::seconds;
-pub use i18n::Language;
 pub use model::{Chat, Conversation, History, Message};
 use serde_json::{json, Value as V};
 
@@ -21,7 +20,6 @@ pub struct Batch {
 
 #[derive(Default)]
 struct Session {
-    lang: Language,
     warnings: Vec<String>,
     limits: Limits,
 }
@@ -40,18 +38,14 @@ impl Default for Limits {
     }
 }
 
-/// Convert files with independent language, limits and diagnostics for each call.
-pub fn convert_files(paths: &[String], text_only: bool, lang: Language) -> Result<Batch> {
-    Session {
-        lang,
-        ..Default::default()
-    }
-    .run(paths, text_only)
+/// Convert files with independent limits and diagnostics for each call.
+pub fn convert_files(paths: &[String], text_only: bool) -> Result<Batch> {
+    Session::default().run(paths, text_only)
 }
 
-/// JSON compatibility API for callers using English defaults.
+/// JSON compatibility API for callers that only need the chats.
 pub fn batch(paths: &[String], md: bool) -> Result<Vec<V>> {
-    convert_files(paths, md, Language::English)?
+    convert_files(paths, md)?
         .chats
         .into_iter()
         .map(|chat| serde_json::to_value(chat).map_err(Into::into))
@@ -62,14 +56,13 @@ impl Session {
     fn note(&mut self, text: String) {
         match self.warnings.len() {
             0..128 => self.warnings.push(text),
-            128 => self.warnings.push(self.lang.truncated().into()),
+            128 => self.warnings.push(messages::TRUNCATED.into()),
             _ => {}
         }
     }
     fn run(mut self, paths: &[String], md: bool) -> Result<Batch> {
-        let lang = self.lang;
         let mut out = vec![];
-        ensure!(paths.len() <= 256, lang.file_limit());
+        ensure!(paths.len() <= 256, messages::FILE_LIMIT);
         for path in paths {
             let start = out.len();
             let first = self.warnings.len();
@@ -78,20 +71,19 @@ impl Session {
             for note in &mut self.warnings[first..] {
                 *note = format!("{path:?} · {note}");
             }
-            self.note(lang.file_summary(path, out.len() - start));
+            self.note(messages::file_summary(path, out.len() - start));
         }
         self.finish(out)
     }
 
     fn finish(self, out: Vec<Conversation>) -> Result<Batch> {
-        let lang = self.lang;
-        ensure!(!out.is_empty(), lang.no_input());
+        ensure!(!out.is_empty(), messages::NO_INPUT);
         ensure!(
             out.iter()
                 .map(|v| v.chat.history.messages.len())
                 .sum::<usize>()
                 <= 100000,
-            lang.batch_messages()
+            messages::BATCH_MESSAGES
         );
         Ok(Batch {
             chats: out,
@@ -100,16 +92,13 @@ impl Session {
     }
 }
 /// Same format dispatch, validation and resource limits as one CLI input.
-pub fn convert_bytes(name: &str, data: Vec<u8>, lang: Language) -> Result<Batch> {
-    let mut session = Session {
-        lang,
-        ..Default::default()
-    };
+pub fn convert_bytes(name: &str, data: Vec<u8>) -> Result<Batch> {
+    let mut session = Session::default();
     session.limits.bytes = session
         .limits
         .bytes
         .checked_sub(data.len() as u64)
-        .context(lang.batch_bytes())?;
+        .context(messages::BATCH_BYTES)?;
     let mut chats = Vec::new();
     session.decode_file(name, data, false, &mut chats)?;
     session.finish(chats)

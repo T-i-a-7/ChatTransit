@@ -1,4 +1,4 @@
-use chattransit::{convert_files, Batch, Conversation, Language};
+use chattransit::{convert_files, messages, Batch, Conversation};
 mod screen;
 use anyhow::{ensure, Context, Result};
 
@@ -27,11 +27,11 @@ fn page(name: &str) {
         "─".repeat(32)
     );
 }
-fn ask(lang: Language, s: &str) -> Result<String> {
+fn ask(s: &str) -> Result<String> {
     print!("{} › ", paint(s));
     io::stdout().flush()?;
     let mut a = String::new();
-    ensure!(io::stdin().read_line(&mut a)? > 0, lang.cancelled());
+    ensure!(io::stdin().read_line(&mut a)? > 0, messages::CANCELLED);
     Ok(a.trim_end_matches(['\n', '\r']).into())
 }
 fn clean(s: &str) -> String {
@@ -55,24 +55,24 @@ fn expand(s: &str) -> String {
     }
     s.into()
 }
-fn add(lang: Language, paths: &mut Vec<String>, s: String) {
+fn add(paths: &mut Vec<String>, s: String) {
     if paths.contains(&s) {
-        println!("{}", lang.already_selected())
+        println!("{}", messages::ALREADY_SELECTED)
     } else if paths.len() >= 256 {
-        println!("{}", lang.selection_limit())
+        println!("{}", messages::SELECTION_LIMIT)
     } else if fs::symlink_metadata(&s).is_ok_and(|m| m.is_file()) {
         paths.push(s)
     } else {
-        println!("{}", lang.missing_file())
+        println!("{}", messages::MISSING_FILE)
     }
 }
-fn browse(lang: Language, paths: &mut Vec<String>, mut dir: PathBuf) -> Result<()> {
+fn browse(paths: &mut Vec<String>, mut dir: PathBuf) -> Result<()> {
     let mut offset = 0;
     loop {
         let mut items = vec![];
         for (idx, entry) in fs::read_dir(&dir)?.take(10001).enumerate() {
             if idx == 10000 {
-                println!("{}", lang.list_limit());
+                println!("{}", messages::LIST_LIMIT);
                 break;
             }
             let e = entry?;
@@ -92,8 +92,8 @@ fn browse(lang: Language, paths: &mut Vec<String>, mut dir: PathBuf) -> Result<(
             }
         }
         items.sort();
-        page(lang.browse());
-        println!("{}", lang.selection(&dir, paths.len()));
+        page(messages::BROWSE);
+        println!("{}", messages::selection(&dir, paths.len()));
         for (i, (file, p)) in items.iter().enumerate().skip(offset).take(7) {
             println!(
                 "{:>3} {} {}",
@@ -108,8 +108,8 @@ fn browse(lang: Language, paths: &mut Vec<String>, mut dir: PathBuf) -> Result<(
                 short(&p.file_name().unwrap_or_default().to_string_lossy())
             )
         }
-        println!("{}", lang.navigation());
-        let choice = ask(lang, lang.number())?;
+        println!("{}", messages::NAVIGATION);
+        let choice = ask(messages::NUMBER)?;
         match choice.as_str() {
             "" => return Ok(()),
             ".." => {
@@ -127,30 +127,33 @@ fn browse(lang: Language, paths: &mut Vec<String>, mut dir: PathBuf) -> Result<(
                 {
                     if *file {
                         if let Some(s) = p.to_str() {
-                            add(lang, paths, s.into())
+                            add(paths, s.into())
                         } else {
-                            println!("{}", lang.invalid_path())
+                            println!("{}", messages::INVALID_PATH)
                         }
                     } else {
                         dir = p.clone();
                         offset = 0
                     }
                 } else {
-                    println!("{}", lang.unavailable())
+                    println!("{}", messages::UNAVAILABLE)
                 }
             }
         }
     }
 }
-fn save(lang: Language, dest: &str, chats: &[Conversation]) -> Result<()> {
+fn save(dest: &str, chats: &[Conversation]) -> Result<()> {
     let p = Path::new(dest);
-    ensure!(dest.to_lowercase().ends_with(".json"), lang.json_filename());
+    ensure!(
+        dest.to_lowercase().ends_with(".json"),
+        messages::JSON_FILENAME
+    );
     let mut temp = tempfile::NamedTempFile::new_in(
         p.parent()
             .filter(|s| !s.as_os_str().is_empty())
             .unwrap_or(Path::new(".")),
     )
-    .context(lang.folder())?;
+    .context(messages::FOLDER)?;
     temp.as_file()
         .set_permissions(fs::Permissions::from_mode(0o600))?;
     {
@@ -161,47 +164,47 @@ fn save(lang: Language, dest: &str, chats: &[Conversation]) -> Result<()> {
     temp.as_file().sync_all()?;
     temp.persist_noclobber(p)
         .map_err(|e| e.error)
-        .context(lang.save_error())?;
+        .context(messages::SAVE_ERROR)?;
     if !crossterm::terminal::is_raw_mode_enabled().unwrap_or(false) {
-        println!("{}", lang.saved(dest));
+        println!("{}", messages::saved(dest));
     }
     Ok(())
 }
-fn preview(lang: Language, batch: &Batch) {
+fn preview(batch: &Batch) {
     let chats = &batch.chats;
     for w in &batch.warnings {
         eprintln!("! {}", clean(w))
     }
-    page(lang.preview());
+    page(messages::PREVIEW);
     for v in chats.iter().take(7) {
         let history = &v.chat.history;
         println!(
             "{}",
-            lang.summary(short(&v.title), history.messages.len(), history.leaves())
+            messages::summary(short(&v.title), history.messages.len(), history.leaves())
         );
     }
     if chats.len() > 7 {
-        println!("{}", lang.remaining(chats.len() - 7))
+        println!("{}", messages::remaining(chats.len() - 7))
     }
-    println!("{}", lang.total(chats.len()));
+    println!("{}", messages::total(chats.len()));
 }
-fn tui(lang: Language) -> Result<()> {
+fn tui() -> Result<()> {
     page("OPEN WEBUI");
-    println!("{}", lang.modes());
+    println!("{}", messages::MODES);
     let md = loop {
-        match ask(lang, lang.mode())?.as_str() {
+        match ask(messages::MODE)?.as_str() {
             "" | "1" => break false,
             "2" => break true,
             "q" => return Ok(()),
-            _ => println!("{}", lang.choose_mode()),
+            _ => println!("{}", messages::CHOOSE_MODE),
         }
     };
     let mut paths = vec![];
     loop {
-        page(lang.sources());
-        println!("{}", lang.source_help());
+        page(messages::SOURCES);
+        println!("{}", messages::SOURCE_HELP);
         loop {
-            let s = ask(lang, &lang.files(paths.len()))?;
+            let s = ask(&messages::files(paths.len()))?;
             match s.as_str() {
                 "q" => return Ok(()),
                 "-" => {
@@ -209,18 +212,18 @@ fn tui(lang: Language) -> Result<()> {
                 }
                 "" if !paths.is_empty() => break,
                 "b" | "" => {
-                    if let Err(e) = browse(lang, &mut paths, std::env::current_dir()?) {
+                    if let Err(e) = browse(&mut paths, std::env::current_dir()?) {
                         println!("{e}")
                     }
                 }
                 _ => {
                     let p = expand(&s);
                     if Path::new(&p).is_dir() {
-                        if let Err(e) = browse(lang, &mut paths, fs::canonicalize(p)?) {
+                        if let Err(e) = browse(&mut paths, fs::canonicalize(p)?) {
                             println!("{e}")
                         }
                     } else {
-                        add(lang, &mut paths, p)
+                        add(&mut paths, p)
                     }
                 }
             }
@@ -228,16 +231,16 @@ fn tui(lang: Language) -> Result<()> {
                 println!("  + {p:?}")
             }
         }
-        let report = match convert_files(&paths, md, lang) {
+        let report = match convert_files(&paths, md) {
             Ok(v) => v,
             Err(e) => {
-                println!("{}", lang.retry(clean(&format!("{e:#}"))));
+                println!("{}", messages::retry(clean(&format!("{e:#}"))));
                 continue;
             }
         };
-        preview(lang, &report);
+        preview(&report);
         loop {
-            let d = ask(lang, lang.destination())?;
+            let d = ask(messages::DESTINATION)?;
             if d == "-" {
                 break;
             }
@@ -247,7 +250,7 @@ fn tui(lang: Language) -> Result<()> {
                 expand(&d)
             };
             println!("→ {dest:?}");
-            match ask(lang, lang.confirm())?.as_str() {
+            match ask(messages::CONFIRM)?.as_str() {
                 "p" => {
                     println!(
                         "{}",
@@ -262,7 +265,7 @@ fn tui(lang: Language) -> Result<()> {
                     continue;
                 }
                 "-" => break,
-                "s" | "S" | "y" | "Y" => match save(lang, &dest, &report.chats) {
+                "y" | "Y" => match save(&dest, &report.chats) {
                     Ok(()) => return Ok(()),
                     Err(e) => println!("! {}", clean(&format!("{e:#}"))),
                 },
@@ -272,20 +275,11 @@ fn tui(lang: Language) -> Result<()> {
     }
 }
 fn run() -> Result<()> {
-    let mut args = std::env::args_os().skip(1).peekable();
-    let lang = if args.next_if(|arg| arg == "--lang").is_some() {
-        match args.next().as_deref().and_then(std::ffi::OsStr::to_str) {
-            Some("it") => Language::Italian,
-            Some("en") => Language::English,
-            _ => anyhow::bail!("--lang en|it"),
-        }
-    } else {
-        Language::English
-    };
-    let mut a = args
+    let mut a = std::env::args_os()
+        .skip(1)
         .map(|s| {
             s.into_string()
-                .map_err(|_| anyhow::anyhow!(lang.path_encoding()))
+                .map_err(|_| anyhow::anyhow!(messages::PATH_ENCODING))
         })
         .collect::<Result<Vec<_>>>()?;
     if a.first().is_some_and(|s| s == "--version") {
@@ -297,28 +291,28 @@ fn run() -> Result<()> {
             && io::stdout().is_terminal()
             && std::env::var("TERM").as_deref() != Ok("dumb")
         {
-            return screen::run(lang);
+            return screen::run();
         }
-        return tui(lang);
+        return tui();
     }
     if a[0] == "--simple" {
-        return tui(lang);
+        return tui();
     }
     if a[0] == "--help" {
-        println!("{}", lang.help());
+        println!("{}", messages::HELP);
         return Ok(());
     }
     let md = a[0] == "--md";
     if md {
         a.remove(0);
     }
-    ensure!(a.len() >= 2, lang.usage());
+    ensure!(a.len() >= 2, messages::USAGE);
     let check = a[0] == "--check";
-    ensure!(check || (a[0] == "-o" && a.len() > 2), lang.usage());
-    let report = convert_files(&a[if check { 1 } else { 2 }..], md, lang)?;
-    preview(lang, &report);
+    ensure!(check || (a[0] == "-o" && a.len() > 2), messages::USAGE);
+    let report = convert_files(&a[if check { 1 } else { 2 }..], md)?;
+    preview(&report);
     if !check {
-        save(lang, &a[1], &report.chats)?
+        save(&a[1], &report.chats)?
     }
     Ok(())
 }

@@ -1,16 +1,16 @@
+use crate::messages;
 // Validate before constructing a serde_json::Value, which would overwrite duplicate keys.
 use serde::de::{self, DeserializeSeed, MapAccess, SeqAccess, Visitor};
 use std::collections::HashSet;
 struct Check<'a> {
     left: &'a mut usize,
     depth: u8,
-    lang: crate::Language,
 }
 impl<'de> DeserializeSeed<'de> for Check<'_> {
     type Value = ();
     fn deserialize<D: de::Deserializer<'de>>(self, d: D) -> Result<(), D::Error> {
         if self.depth > 64 || *self.left == 0 {
-            return Err(de::Error::custom(self.lang.json_limits()));
+            return Err(de::Error::custom(messages::JSON_LIMITS));
         }
         *self.left -= 1;
         d.deserialize_any(self)
@@ -19,7 +19,7 @@ impl<'de> DeserializeSeed<'de> for Check<'_> {
 impl<'de> Visitor<'de> for Check<'_> {
     type Value = ();
     fn expecting(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
-        f.write_str(self.lang.valid_json())
+        f.write_str(messages::VALID_JSON)
     }
     fn visit_bool<E>(self, _: bool) -> Result<(), E> {
         Ok(())
@@ -38,7 +38,7 @@ impl<'de> Visitor<'de> for Check<'_> {
     }
     fn visit_str<E: de::Error>(self, s: &str) -> Result<(), E> {
         if s.len() > 8388608 || s.contains('\0') {
-            return Err(E::custom(self.lang.json_string()));
+            return Err(E::custom(messages::JSON_STRING));
         }
         Ok(())
     }
@@ -47,14 +47,13 @@ impl<'de> Visitor<'de> for Check<'_> {
         while a
             .next_element_seed(Check {
                 left: self.left,
-                lang: self.lang,
                 depth: self.depth + 1,
             })?
             .is_some()
         {
             n += 1;
             if n > 20000 {
-                return Err(de::Error::custom(self.lang.json_array()));
+                return Err(de::Error::custom(messages::JSON_ARRAY));
             }
         }
         Ok(())
@@ -63,27 +62,21 @@ impl<'de> Visitor<'de> for Check<'_> {
         let mut keys = HashSet::new();
         while let Some(k) = a.next_key::<String>()? {
             if k.len() > 4096 || keys.len() >= 20000 {
-                return Err(de::Error::custom(self.lang.json_object()));
+                return Err(de::Error::custom(messages::JSON_OBJECT));
             }
             if !keys.insert(k) {
-                return Err(de::Error::custom(self.lang.duplicate_key()));
+                return Err(de::Error::custom(messages::DUPLICATE_KEY));
             }
             a.next_value_seed(Check {
                 left: self.left,
-                lang: self.lang,
                 depth: self.depth + 1,
             })?;
         }
         Ok(())
     }
 }
-pub fn validate(lang: crate::Language, b: &[u8], left: &mut usize) -> serde_json::Result<()> {
+pub fn validate(b: &[u8], left: &mut usize) -> serde_json::Result<()> {
     let mut d = serde_json::Deserializer::from_slice(b);
-    Check {
-        lang,
-        left,
-        depth: 0,
-    }
-    .deserialize(&mut d)?;
+    Check { left, depth: 0 }.deserialize(&mut d)?;
     d.end()
 }

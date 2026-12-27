@@ -7,13 +7,12 @@ impl Session {
         md: bool,
         out: &mut Vec<Conversation>,
     ) -> Result<()> {
-        let lang = self.lang;
-        ensure!(out.len() < 5000, lang.chat_limit());
+        ensure!(out.len() < 5000, messages::CHAT_LIMIT);
         let data = data.strip_prefix(&[239, 187, 191]).unwrap_or(data);
         if md {
-            ensure!(data.len() <= 8388608, lang.text_limit());
-            let s = std::str::from_utf8(data).context(lang.utf8())?;
-            ensure!(!s.trim().is_empty(), lang.empty_markdown());
+            ensure!(data.len() <= 8388608, messages::TEXT_LIMIT);
+            let s = std::str::from_utf8(data).context(messages::UTF8)?;
+            ensure!(!s.trim().is_empty(), messages::EMPTY_MARKDOWN);
             if let Some(rest) = s
                 .strip_prefix("<!-- chattransit:v1 -->\n")
                 .or_else(|| s.strip_prefix("<!-- chattransit:v1 -->\r\n"))
@@ -26,7 +25,7 @@ impl Session {
                     .limits
                     .messages
                     .checked_sub(v.chat.messages.len())
-                    .context(lang.message_limit())?;
+                    .context(messages::MESSAGE_LIMIT)?;
                 out.push(v);
                 return Ok(());
             }
@@ -34,13 +33,13 @@ impl Session {
                 .limits
                 .messages
                 .checked_sub(1)
-                .context(lang.message_limit())?;
+                .context(messages::MESSAGE_LIMIT)?;
             let title = s
                 .lines()
                 .next()
                 .and_then(|l| l.strip_prefix("# "))
                 .unwrap_or("Transcript");
-            self.note(lang.verbatim().into());
+            self.note(messages::VERBATIM.into());
             out.push(self.convert(&json!({
                 "title": title,
                 "current_node": "md",
@@ -51,7 +50,7 @@ impl Session {
                 }}
             }))?);
         } else {
-            strict::validate(lang, data, &mut self.limits.values).context(lang.invalid_json())?;
+            strict::validate(data, &mut self.limits.values).context(messages::INVALID_JSON)?;
             let value: V = serde_json::from_slice(data)?;
             let count = |v: &V| {
                 v["mapping"]
@@ -65,7 +64,7 @@ impl Session {
                 .limits
                 .messages
                 .checked_sub(nodes)
-                .context(lang.batch_nodes())?;
+                .context(messages::BATCH_NODES)?;
             self.decode(&value, out)?;
         }
         Ok(())
@@ -78,7 +77,6 @@ impl Session {
         text: bool,
         out: &mut Vec<Conversation>,
     ) -> Result<()> {
-        let lang = self.lang;
         if !is_lines(&name.to_ascii_lowercase()) {
             return self.parse(data, text, out);
         }
@@ -89,10 +87,10 @@ impl Session {
             }
             let before = out.len();
             self.parse(line, false, out)
-                .with_context(|| lang.jsonl_line(idx + 1))?;
-            ensure!(out.len() == before + 1, lang.jsonl_record(idx + 1))
+                .with_context(|| messages::jsonl_line(idx + 1))?;
+            ensure!(out.len() == before + 1, messages::jsonl_record(idx + 1))
         }
-        ensure!(out.len() > start, lang.empty_jsonl());
+        ensure!(out.len() > start, messages::EMPTY_JSONL);
         Ok(())
     }
 }

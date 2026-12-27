@@ -7,43 +7,46 @@ pub(super) fn seconds(x: &V) -> Option<u64> {
 }
 impl Session {
     pub(super) fn convert(&mut self, c: &V) -> Result<Conversation> {
-        let lang = self.lang;
-        let map = c["mapping"].as_object().context(lang.missing_mapping())?;
-        ensure!(map.len() <= 20000, lang.node_limit());
+        let map = c["mapping"]
+            .as_object()
+            .context(messages::MISSING_MAPPING)?;
+        ensure!(map.len() <= 20000, messages::NODE_LIMIT);
         for d in [&c["create_time"], &c["update_time"]] {
-            ensure!(d.is_null() || seconds(d).is_some(), lang.invalid_date());
+            ensure!(d.is_null() || seconds(d).is_some(), messages::INVALID_DATE);
         }
         let mut nodes = BTreeMap::new();
         if c["create_time"].is_null() {
-            self.note(lang.missing_date().into())
+            self.note(messages::MISSING_DATE.into())
         }
         ensure!(
             c["title"].is_null() || c["title"].is_string(),
-            lang.invalid_title()
+            messages::INVALID_TITLE
         );
         let mut models = BTreeSet::new();
         let mut omitted = 0;
         for (id, n) in map {
             ensure!(
                 !id.is_empty() && !["__proto__", "constructor", "prototype"].contains(&id.as_str()),
-                lang.invalid_id()
+                messages::INVALID_ID
             );
             ensure!(
                 id.len() <= 256 && n.get("message").is_some(),
-                lang.incomplete_node()
+                messages::INCOMPLETE_NODE
             );
             let m = &n["message"];
             if m.is_null() {
                 continue;
             }
-            let role = m["author"]["role"].as_str().context(lang.missing_role())?;
+            let role = m["author"]["role"]
+                .as_str()
+                .context(messages::MISSING_ROLE)?;
             ensure!(
                 role.len() <= 64 && !role.trim().is_empty(),
-                lang.invalid_role()
+                messages::INVALID_ROLE
             );
             ensure!(
                 m["create_time"].is_null() || seconds(&m["create_time"]).is_some(),
-                lang.invalid_message_date()
+                messages::INVALID_MESSAGE_DATE
             );
             let body = &m["content"];
             let parts = body["parts"].as_array();
@@ -53,7 +56,7 @@ impl Session {
                 .filter_map(|v| v.as_str().or_else(|| v["text"].as_str()))
                 .collect();
             if !texts.is_empty() && body["text"].as_str().is_some_and(|s| !s.is_empty()) {
-                self.note(lang.prefer_parts(id))
+                self.note(messages::prefer_parts(id))
             }
             let mut content = if texts.is_empty() {
                 body["text"].as_str().unwrap_or("").to_owned()
@@ -76,7 +79,7 @@ impl Session {
                 omitted += 1;
                 content = "[Empty or non-text content]".into()
             }
-            ensure!(!content.contains('\0'), lang.nul_text());
+            ensure!(!content.contains('\0'), messages::NUL_TEXT);
             let mut msg = Message {
                 id: id.clone(),
                 role: role.to_owned(),
@@ -93,7 +96,7 @@ impl Session {
                 let model = m["metadata"]["model_slug"].as_str().unwrap_or("chatgpt");
                 ensure!(
                     model.len() <= 128 && (models.len() < 64 || models.contains(model)),
-                    lang.model_limit()
+                    messages::MODEL_LIMIT
                 );
                 models.insert(model);
                 msg.model = Some(model.to_owned());
@@ -102,13 +105,13 @@ impl Session {
                 msg.original_role = Some(role.to_owned());
                 msg.content = format!("[{role}]\n{}", msg.content);
                 msg.model = Some("chatgpt".into());
-                self.note(lang.labelled_role(role))
+                self.note(messages::labelled_role(role))
             }
             nodes.insert(id.clone(), msg);
         }
-        ensure!(!nodes.is_empty(), lang.no_messages());
+        ensure!(!nodes.is_empty(), messages::NO_MESSAGES);
         if omitted > 0 {
-            self.note(lang.omitted_content(omitted))
+            self.note(messages::omitted_content(omitted))
         }
         if models.is_empty() {
             models.insert("chatgpt");
@@ -120,22 +123,22 @@ impl Session {
                 stack.push((id.as_str(), None::<&str>))
             }
         }
-        ensure!(stack.len() == 1, lang.single_root());
+        ensure!(stack.len() == 1, messages::SINGLE_ROOT);
         let mut seen = HashSet::new();
         let mut last = None;
         let mut active = None;
         while let Some((id, mut parent)) = stack.pop() {
-            ensure!(seen.insert(id), lang.cycle());
-            let n = map.get(id).context(lang.relationship())?;
+            ensure!(seen.insert(id), messages::CYCLE);
+            let n = map.get(id).context(messages::RELATIONSHIP)?;
             if let Some(msg) = nodes.get_mut(id) {
                 msg.parent_id = parent.map(str::to_owned);
                 if msg.role == "user" {
-                    msg.models = Some([models.first().context(lang.no_messages())?.to_string()]);
+                    msg.models = Some([models.first().context(messages::NO_MESSAGES)?.to_string()]);
                 }
                 if let Some(p) = parent {
                     nodes
                         .get_mut(p)
-                        .context(lang.relationship())?
+                        .context(messages::RELATIONSHIP)?
                         .children_ids
                         .push(id.to_owned());
                 }
@@ -147,33 +150,33 @@ impl Session {
             }
             for child in n["children"]
                 .as_array()
-                .context(lang.missing_children())?
+                .context(messages::MISSING_CHILDREN)?
                 .iter()
                 .rev()
             {
-                let k = child.as_str().context(lang.invalid_child())?;
+                let k = child.as_str().context(messages::INVALID_CHILD)?;
                 ensure!(
                     map.get(k).is_some_and(|x| x["parent"] == id),
-                    lang.relationship()
+                    messages::RELATIONSHIP
                 );
                 stack.push((k, parent))
             }
         }
-        ensure!(seen.len() == map.len(), lang.disconnected());
+        ensure!(seen.len() == map.len(), messages::DISCONNECTED);
         if active.is_none() {
-            self.note(lang.fallback_branch().into())
+            self.note(messages::FALLBACK_BRANCH.into())
         }
-        let current = active.or(last).context(lang.no_messages())?;
+        let current = active.or(last).context(messages::NO_MESSAGES)?;
         let mut path = vec![];
         let mut key = Some(current);
         while let Some(k) = key {
-            let msg = nodes.get(k).context(lang.relationship())?;
+            let msg = nodes.get(k).context(messages::RELATIONSHIP)?;
             path.push(msg.clone());
             key = msg.parent_id.as_deref()
         }
         path.reverse();
         let title = c["title"].as_str().unwrap_or("ChatGPT");
-        ensure!(!title.contains('\0'), lang.nul_title());
+        ensure!(!title.contains('\0'), messages::NUL_TITLE);
         let created_at = seconds(&c["create_time"]);
         Ok(Conversation {
             title: title.into(),

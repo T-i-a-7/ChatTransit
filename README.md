@@ -11,7 +11,7 @@
 
 ## 📖 About
 
-ChatTransit is a small Rust converter with a scriptable CLI and a keyboard interface in English or Italian. It reads local chat archives, checks message relationships and builds native Open WebUI JSON. Use it when you want to keep alternative answers, combine several files or review a conversion before importing.
+ChatTransit is a small Rust converter with a scriptable CLI and a keyboard interface in English. It reads local chat archives, checks message relationships and builds native Open WebUI JSON. Use it when you want to keep alternative answers, combine several files or review a conversion before importing.
 
 ## Quick start on Linux
 
@@ -25,7 +25,7 @@ cargo build --release --locked
 
 The sample archive contains two synthetic chats. The first command after the build validates them without writing a file. The second creates `openwebui.json`. Choose a fresh output name for each run.
 
-For the keyboard interface, run `./target/release/chattransit` or `./target/release/chattransit --lang it` for Italian.
+For the keyboard interface, run `./target/release/chattransit`.
 
 **Supported inputs** include ChatGPT exports, AI Archive raw JSON, generic JSON, JSON Lines, Markdown, plain text and ZIP archives. [Input formats and limits](docs/FORMATS.md) explains how branches, roles and timestamps are handled.
 
@@ -58,7 +58,7 @@ cp -i ./chattransit "$HOME/.local/bin/chattransit"
 "$HOME/.local/bin/chattransit"
 ```
 
-English is the default. Run `./chattransit --lang it` for Italian. Place the language flag first. Language changes the interface, leaving conversation text alone. The full-screen interface opens in an interactive terminal. Run from the folder containing your exports. Use **--simple** for path entry, pipes or a line-based menu. The CLI remains available without an interactive terminal.
+The interface is in English. ChatTransit preserves the original language of each conversation. The full-screen interface opens in an interactive terminal. Run from the folder containing your exports. Use **--simple** for path entry, pipes or a line-based menu. The CLI remains available without an interactive terminal.
 
 | Key | Action |
 |---|---|
@@ -100,7 +100,7 @@ chattransit/
 │   ├── document.rs   JSON Lines and format dispatch
 │   ├── convert.rs    conversation tree and active branch
 │   ├── model.rs      typed Open WebUI output
-│   ├── i18n.rs       English and Italian messages
+│   ├── messages.rs   interface text and diagnostics
 │   └── formats.rs    linear JSON and explicit transcripts
 ├── docs/             formats, verification and release guide
 ├── fixtures/         synthetic examples only
@@ -110,13 +110,13 @@ chattransit/
 
 ## Rust library
 
-Use `convert_files` to choose a language per conversion. Each result owns its diagnostics. Serialize only `report.chats` for Open WebUI.
+Use `convert_files` to get the chats and their diagnostics. Serialize only `report.chats` for Open WebUI.
 
 ```rust
-use chattransit::{convert_files, Language};
+use chattransit::convert_files;
 
 fn main() -> anyhow::Result<()> {
-    let report = convert_files(&["fixtures/demo.zip".into()], false, Language::Italian)?;
+    let report = convert_files(&["fixtures/demo.zip".into()], false)?;
     for note in &report.warnings {
         eprintln!("{note}");
     }
@@ -125,7 +125,7 @@ fn main() -> anyhow::Result<()> {
 }
 ```
 
-The two-argument `batch` function still returns JSON values in English mode. Replace calls to `set_italian`, `italian` and `warnings()` with an explicit language and the returned report. The former `tr!` and `both!` macros have been removed.
+Use `batch(paths, text_only)` for JSON values alone. If upgrading, remove the language argument from `convert_files` and `convert_bytes`.
 
 ## Development
 
