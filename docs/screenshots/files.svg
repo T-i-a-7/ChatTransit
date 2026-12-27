@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="280" viewBox="0 0 640 280" role="img" aria-labelledby="title">
+  <title id="title">File selection screenshot coming soon</title>
+  <rect width="640" height="280" rx="18" fill="#102536"/>
+  <rect x="22" y="22" width="596" height="236" rx="12" fill="none" stroke="#56758b" stroke-dasharray="6 6"/>
+  <g text-anchor="middle" font-family="monospace">
+    <text x="320" y="101" font-size="21" fill="#70ddc1">01 / CHATTRANSIT</text>
+    <text x="320" y="152" font-size="33" fill="#f3f8fa">File selection</text>
+    <text x="320" y="200" font-size="22" fill="#b0c9d9">Screenshot coming soon</text>
+  </g>
+</svg>

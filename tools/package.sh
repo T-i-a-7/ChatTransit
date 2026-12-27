@@ -29,8 +29,8 @@ case "$arch" in
   *) exit 2 ;;
 esac
 # Keep private exports and local build files out of both archive types.
-cp --parents LICENSE README.md docs/{DEPENDENCIES,FORMATS,RELEASE,VERIFICATION}.md \
-  docs/assets/terminal.txt fixtures/{branches,equal,generic,raw}.json \
+cp --parents LICENSE README.md CONTRIBUTING.md docs/{DEPENDENCIES,FORMATS,RELEASE,VERIFICATION}.md \
+  docs/assets/terminal.txt docs/screenshots/{files,review}.svg fixtures/{branches,equal,generic,raw}.json \
   fixtures/{chat,roles}.md fixtures/demo.zip fixtures/sample.jsonl "$tmp/$name/"
 python3 tools/check_package.py "$tmp/$name" "$arch"
 tar --sort=name --mtime="@$SOURCE_DATE_EPOCH" --owner=0 --group=0 --numeric-owner --mode='u+rwX,go+rX,go-w' -C "$tmp" -cf - "$name" | gzip -n -9 >"$dest/$name.tar.gz"
