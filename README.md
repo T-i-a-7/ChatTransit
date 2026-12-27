@@ -1,4 +1,5 @@
-![ChatTransit — offline chat conversion](docs/assets/banner.svg)
+> [!WARNING]
+> ChatTransit is still a work in progress.
 
 <h1 align="center">ChatTransit</h1>
 <p align="center">Turn local conversation files into a single Open WebUI import.</p>
