@@ -13,6 +13,12 @@
 
 ChatTransit is a small Rust converter with a scriptable CLI and a keyboard interface in English. It reads local chat archives, checks message relationships and builds native Open WebUI JSON. Use it when you want to keep alternative answers, combine several files or review a conversion before importing.
 
+## Screenshots
+
+| Select conversation files | Review chats and branches |
+| --- | --- |
+| ![File selection screenshot coming soon](docs/screenshots/files.svg) | ![Conversation review screenshot coming soon](docs/screenshots/review.svg) |
+
 ## Quick start on Linux
 
 With stable Rust, Cargo and a C linker installed, run these commands from the repository root. Cargo downloads dependencies on the first build.
@@ -87,27 +93,6 @@ These commands assume you extracted a binary archive. From a source checkout, re
 
 Exit status 1 indicates failure. A failed conversion leaves the destination untouched. Existing files are never replaced. Use a new filename on each run. Output is created with mode 0600. Keep original archives separately.
 
-## 📂 Repository structure
-
-```text
-chattransit/
-├── src/
-│   ├── screen.rs     keyboard navigation and layout
-│   ├── strict.rs     duplicate keys and structural limits
-│   ├── main.rs       terminal menu, CLI and safe output
-│   ├── lib.rs        batch API, limits and diagnostics
-│   ├── archive.rs    file loading and ZIP selection
-│   ├── document.rs   JSON Lines and format dispatch
-│   ├── convert.rs    conversation tree and active branch
-│   ├── model.rs      typed Open WebUI output
-│   ├── messages.rs   interface text and diagnostics
-│   └── formats.rs    linear JSON and explicit transcripts
-├── docs/             formats, verification and release guide
-├── fixtures/         synthetic examples only
-├── tests/            CLI and malformed input cases
-└── tools/            packaging and integration checks
-```
-
 ## Rust library
 
 Use `convert_files` to get the chats and their diagnostics. Serialize only `report.chats` for Open WebUI.
@@ -129,7 +114,7 @@ Use `batch(paths, text_only)` for JSON values alone. If upgrading, remove the la
 
 ## Development
 
-On Fedora, install the native build tools with `sudo dnf install cargo gcc`. Run the following checks before contributing.
+On Fedora, install the native build tools with `sudo dnf install cargo gcc`. Run the following checks locally.
 
 ```bash
 cargo fmt --check
@@ -144,14 +129,4 @@ rustup target add x86_64-unknown-linux-musl
 cargo build --release --locked --target x86_64-unknown-linux-musl
 ```
 
-See the [release instructions](docs/RELEASE.md) and [verification notes](docs/VERIFICATION.md).
-
-## 🤝 Contributions and feedback
-
-Report the input format, failing step and a minimal synthetic example. Never attach personal exports. To support a new format, add an explicit adapter in formats.rs, validate its fields, document any information loss and test both successful and rejected examples.
-
-## 📄 License
-
-ChatTransit is licensed under the [GNU Affero General Public License, version 3 only](LICENSE) (`AGPL-3.0-only`).
-
-Third-party dependencies retain their own licenses. See the [dependency inventory](docs/DEPENDENCIES.md) and the `licenses/` directory in binary archives.
+See the [contribution guide](CONTRIBUTING.md), [release instructions](docs/RELEASE.md) and [verification notes](docs/VERIFICATION.md).
