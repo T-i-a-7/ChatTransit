@@ -1,6 +1,6 @@
 # Release candidate guide
 
-ChatTransit uses [AGPL-3.0-only](../LICENSE). Review third-party notices and run the local checks below. When publishing binaries, provide the corresponding source from the same commit, including build scripts and required dependency sources, alongside the downloads. No publishing step or signing key is configured.
+ChatTransit uses [AGPL-3.0-only](../LICENSE). Review third-party notices and run the local checks below. When publishing binaries, provide the corresponding source from the same commit, including build scripts and required dependency sources, alongside the downloads. Signing and publication are manual.
 
 ## Build
 
@@ -11,6 +11,7 @@ rustup target add x86_64-unknown-linux-musl aarch64-unknown-linux-musl
 cargo fetch --locked
 cargo fmt --check
 cargo test --locked
+python3 tests/installer.py
 cargo install cargo-audit --version 0.23.0 --locked
 cargo audit
 tools/package.sh x86_64
@@ -22,6 +23,26 @@ tools/package.sh src
 Each packaging run checks the staged files before creating the archive and verifies the resulting checksum. In a Git checkout, the source package must match the Git index. Binary packages include the LICENSE, README, docs and synthetic fixtures alongside the executable and notices. Review new files before staging them and updating the copy list. An extracted source tree lacks the Git index, so run the completeness check in the checkout first.
 
 GitHub Actions is inactive. The original Linux workflow is preserved in `tools/check.yml.disabled` for future use.
+
+## Release signing
+
+Before the first release, create a dedicated signing key outside the checkout. Keep the private key encrypted and backed up. For example, in a private directory on the signing machine run the following commands once with unused filenames.
+
+```sh
+umask 077
+openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:prime256v1 -aes-256-cbc -out release-private.pem
+openssl pkey -in release-private.pem -pubout -out release-public.pem
+```
+
+Replace the single `RELEASE_PUBLIC_KEY_PENDING` line in `install.sh` with the complete public PEM including its delimiters. Review and commit the public key before building. Never put the private key in the repository or release. Communicate its public fingerprint through an independent channel. For rotation, distribute the newly reviewed installer before switching keys.
+
+From the checkout containing the pinned public key, build all three archives above and run the signer with an absolute path.
+
+```sh
+sh tools/sign-release.sh /absolute/path/to/release-private.pem
+```
+
+The signer checks the individual archives and verifies its signature against the installer key. Only after success, attach the three versioned archives, `SHA256SUMS` and `SHA256SUMS.sig` to the same GitHub release. Tag the exact build commit as `vX.Y.Z` matching Cargo.toml. Publish as latest stable only after every asset is present. Never replace a released version in place.
 
 ## Dependencies
 
