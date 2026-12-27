@@ -19,19 +19,27 @@ ChatTransit is a small Rust converter with a scriptable CLI and a keyboard inter
 | --- | --- |
 | ![File selection screenshot coming soon](docs/screenshots/files.svg) | ![Conversation review screenshot coming soon](docs/screenshots/review.svg) |
 
-## Quick start on Linux
+## Installation on Linux
 
-With stable Rust, Cargo and a C linker installed, run these commands from the repository root. Cargo downloads dependencies on the first build.
+ChatTransit targets **x86_64** and **ARM64**.
 
-```bash
+> [!IMPORTANT]
+> The first signed release is pending. For now, build from the repository root with stable Rust, Cargo and a C linker.
+
+```sh
 cargo build --release --locked
-./target/release/chattransit --check fixtures/demo.zip
-./target/release/chattransit -o openwebui.json fixtures/demo.zip
+./target/release/chattransit
 ```
 
-The sample archive contains two synthetic chats. The first command after the build validates them without writing a file. The second creates `openwebui.json`. Choose a fresh output name for each run.
+Once a signed stable release is available, install it for your account without sudo or Rust.
 
-For the keyboard interface, run `./target/release/chattransit`.
+```sh
+curl -fsSL https://raw.githubusercontent.com/T-i-a-7/ChatTransit/main/install.sh | sh
+```
+
+The installer verifies the release signature and archive checksum before installing the command in `~/.local/bin`. Run `chattransit` to open the interface.
+
+[Inspect the script, update or uninstall](docs/INSTALLATION.md) · [Roadmap](docs/ROADMAP)
 
 **Supported inputs** include ChatGPT exports, AI Archive raw JSON, generic JSON, JSON Lines, Markdown, plain text and ZIP archives. [Input formats and limits](docs/FORMATS.md) explains how branches, roles and timestamps are handled.
 
@@ -46,23 +54,7 @@ Choose Settings → Data Controls → Import Chats. Open the chat, select a mode
 
 Import the file once. Repeating the import can create duplicate chats. Open WebUI may assign an import timestamp to messages without one.
 
-## Using a Linux binary archive
-
-If you have a prebuilt archive, open a terminal in its download folder. Check your architecture with `uname -m`. On ARM64 replace x86_64 with aarch64 below. Run directly without installing a runtime.
-
-```bash
-tar xzf chattransit-1.3.1-linux-x86_64.tar.gz
-cd chattransit-1.3.1-linux-x86_64
-./chattransit
-```
-
-Optional installation for your account, provided the command name is free.
-
-```bash
-mkdir -p "$HOME/.local/bin"
-cp -i ./chattransit "$HOME/.local/bin/chattransit"
-"$HOME/.local/bin/chattransit"
-```
+## Keyboard interface
 
 The interface is in English. ChatTransit preserves the original language of each conversation. The full-screen interface opens in an interactive terminal. Run from the folder containing your exports. Use **--simple** for path entry, pipes or a line-based menu. The CLI remains available without an interactive terminal.
 
@@ -83,12 +75,12 @@ File names and conversation titles are visible. Message bodies stay hidden until
 
 ## CLI examples
 
-These commands assume you extracted a binary archive. From a source checkout, replace `./chattransit` with `./target/release/chattransit`.
+These examples use the synthetic files in the repository or a release archive. For a source build, replace `chattransit` with `./target/release/chattransit`.
 
 ```bash
-./chattransit --check fixtures/demo.zip
-./chattransit -o result.json fixtures/raw.json fixtures/generic.json fixtures/roles.md
-./chattransit --md -o text.json fixtures/chat.md
+chattransit --check fixtures/demo.zip
+chattransit -o result.json fixtures/raw.json fixtures/generic.json fixtures/roles.md
+chattransit --md -o text.json fixtures/chat.md
 ```
 
 Exit status 1 indicates failure. A failed conversion leaves the destination untouched. Existing files are never replaced. Use a new filename on each run. Output is created with mode 0600. Keep original archives separately.

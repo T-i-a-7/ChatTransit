@@ -24,7 +24,7 @@ def check(root: Path, source: bool) -> None:
         if not source:
             expected = {
                 path for path in expected
-                if path.parts[0] in {"docs", "fixtures", "README.md", "CONTRIBUTING.md", "LICENSE"}
+                if path.parts[0] in {"docs", "fixtures", "README.md", "CONTRIBUTING.md", "LICENSE", "install.sh"}
             }
             actual = {p for p in staged if p.parts[0] not in {"licenses", "chattransit"}}
         if expected != actual:
