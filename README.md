@@ -1,10 +1,8 @@
-> [!WARNING]
-> ChatTransit is still a work in progress.
-
 <h1 align="center">ChatTransit</h1>
 <p align="center">Turn local conversation files into a single Open WebUI import.</p>
 <p align="center">
-  <img src="https://img.shields.io/badge/Version-1.0.0-87D3F8" alt="Version 1.0.0">
+  <a href="https://github.com/T-i-a-7/ChatTransit/releases/latest"><img src="https://img.shields.io/github/v/release/T-i-a-7/ChatTransit?label=Release&amp;color=87D3F8" alt="Latest stable release"></a>
+  <a href="https://github.com/T-i-a-7/ChatTransit/actions/workflows/ci.yml"><img src="https://github.com/T-i-a-7/ChatTransit/actions/workflows/ci.yml/badge.svg?branch=main" alt="Linux CI on main"></a>
   <img src="https://img.shields.io/badge/Language-Rust-D67B52" alt="Rust">
   <img src="https://img.shields.io/badge/Linux-x86__64%20%7C%20ARM64-38B99C" alt="Linux x86_64 and ARM64">
 </p>
@@ -13,33 +11,19 @@
 
 ChatTransit is a small Rust converter with a scriptable CLI and a keyboard interface in English. It reads local chat archives, checks message relationships and builds native Open WebUI JSON. Use it when you want to keep alternative answers, combine several files or review a conversion before importing.
 
-## Screenshots
+## Install on Linux
 
-| Select conversation files | Review chats and branches |
-| --- | --- |
-| ![File selection screenshot coming soon](docs/screenshots/files.svg) | ![Conversation review screenshot coming soon](docs/screenshots/review.svg) |
-
-## Installation on Linux
-
-ChatTransit targets **x86_64** and **ARM64**.
-
-> [!IMPORTANT]
-> The installer requires a [signed stable release](https://github.com/T-i-a-7/ChatTransit/releases). If none is available, build from the repository root with stable Rust, Cargo and a C linker.
-
-```sh
-cargo build --release --locked
-./target/release/ctransit
-```
-
-To install the latest signed release for your account without sudo or Rust, run
+On **x86_64** or **ARM64**, install the latest signed release for your account without sudo or Rust.
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/T-i-a-7/ChatTransit/main/install.sh | sh
 ```
 
-The installer verifies the release signature and archive checksum before installing the command in `~/.local/bin`. Run `ctransit` to open the interface.
+The installer verifies the release signature and archive checksum, then adds `ctransit` to `~/.local/bin`. Run `ctransit` to open the interface or `ctransit --help` for CLI examples.
 
-[Inspect the script, update or uninstall](docs/INSTALLATION.md) · [Roadmap](docs/ROADMAP)
+[Inspect the installer](docs/INSTALLATION.md#optional-inspection) · [Update or uninstall](docs/INSTALLATION.md#update-and-uninstall) · [Build from source](docs/INSTALLATION.md#build-from-source) · [Roadmap](docs/ROADMAP)
+
+## Input formats
 
 **Supported inputs** include ChatGPT exports, AI Archive raw JSON, generic JSON, JSON Lines, Markdown, plain text and ZIP archives. [Input formats and limits](docs/FORMATS.md) explains how branches, roles and timestamps are handled.
 
@@ -53,6 +37,12 @@ Open WebUI 0.14.3 can already import supported ChatGPT JSON directly. For a sing
 Choose Settings → Data Controls → Import Chats. Open the chat, select a model available on your instance and use the arrows beside the answer to select a branch. Verify the last reply before sending. In the [Firefox tests](docs/VERIFICATION.md#follow-up-checks-for-branch-review), reloading before sending restored the original branch in both import paths. Reselect the desired answer after a reload. The next model receives the selected conversation history subject to the server's own context limits.
 
 Import the file once. Repeating the import can create duplicate chats. Open WebUI may assign an import timestamp to messages without one.
+
+## Screenshots
+
+| Select conversation files | Review chats and branches |
+| --- | --- |
+| ![File selection screenshot coming soon](docs/screenshots/files.svg) | ![Conversation review screenshot coming soon](docs/screenshots/review.svg) |
 
 ## Keyboard interface
 
