@@ -2,14 +2,14 @@
 
 These are proposed priorities for the 1.x series. Versions and scope may change as we get feedback.
 
-## 1.0.x · Fixes
+## 1.x · Fixes
 
-- Fix conversion, installation and terminal issues reported against 1.0.0. Reproduce each issue with a synthetic example before adding a regression test.
-- Check that fixes preserve existing CLI flags, conversation branches and previously supported input formats.
+- Fix conversion, installation and terminal issues reported against stable releases. Reproduce each issue with a synthetic example before adding a regression test.
+- Check that fixes preserve the quick check and export commands, conversation branches and previously supported input formats.
 
 ## Next 1.x · Export and review
 
-- Let users choose the output folder and filename more easily. Keep the current default and never overwrite an existing file.
+- Test real file drops in Konsole and other Linux terminals, including paths with spaces, quotes and non-ASCII characters. Add multi-file drops once the terminal provides reliable file boundaries. Show the proposed list before adding anything.
 - Expand the conversion summary with per-file counts and a breakdown of warnings. Keep message text hidden until the user opens a preview.
 
 ## Later 1.x · Installation and maintenance

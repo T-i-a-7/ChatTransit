@@ -7,6 +7,7 @@
 - Run read-only CI on pull requests into main and pushes to main. Release preparation is manual from main and must stop at an unpublished draft. Keep signing keys local and leave publication to the maintainer.
 - Use Git history for changes. Do not recreate a standalone changelog.
 - The maintainer chose `AGPL-3.0-only`. Keep the version fixed at 3 and include the full `LICENSE` in source and binary archives. The dependency inventory covers third-party code only.
+- Design for the guided terminal interface first. Keep the CLI focused on quick checks and exports. Esc goes back or asks before quitting from home. Ctrl+C cancels immediately.
 
 ## Compatibility and privacy
 

@@ -28,13 +28,6 @@ fn page(name: &str) {
         "─".repeat(32)
     );
 }
-fn ask(s: &str) -> Result<String> {
-    print!("{} › ", paint(s));
-    io::stdout().flush()?;
-    let mut a = String::new();
-    ensure!(io::stdin().read_line(&mut a)? > 0, messages::CANCELLED);
-    Ok(a.trim_end_matches(['\n', '\r']).into())
-}
 fn clean(s: &str) -> String {
     s.chars()
         .filter(|c| {
@@ -55,93 +48,6 @@ fn expand(s: &str) -> String {
         return format!("{home}/{tail}");
     }
     s.into()
-}
-fn add(paths: &mut Vec<String>, s: String) {
-    if paths.contains(&s) {
-        println!("{}", messages::ALREADY_SELECTED)
-    } else if paths.len() >= 256 {
-        println!("{}", messages::SELECTION_LIMIT)
-    } else if fs::symlink_metadata(&s).is_ok_and(|m| m.is_file()) {
-        paths.push(s)
-    } else {
-        println!("{}", messages::MISSING_FILE)
-    }
-}
-fn browse(paths: &mut Vec<String>, mut dir: PathBuf) -> Result<()> {
-    let mut offset = 0;
-    loop {
-        let mut items = vec![];
-        for (idx, entry) in fs::read_dir(&dir)?.take(10001).enumerate() {
-            if idx == 10000 {
-                println!("{}", messages::LIST_LIMIT);
-                break;
-            }
-            let e = entry?;
-            let kind = e.file_type()?;
-            if kind.is_dir()
-                || kind.is_file()
-                    && ["md", "txt", "json", "jsonl", "ndjson", "zip"].contains(
-                        &e.path()
-                            .extension()
-                            .unwrap_or_default()
-                            .to_string_lossy()
-                            .to_lowercase()
-                            .as_str(),
-                    )
-            {
-                items.push((!kind.is_dir(), e.path()))
-            }
-        }
-        items.sort();
-        page(messages::BROWSE);
-        println!("{}", messages::selection(&dir, paths.len()));
-        for (i, (file, p)) in items.iter().enumerate().skip(offset).take(7) {
-            println!(
-                "{:>3} {} {}",
-                i + 1,
-                if !file {
-                    "▸"
-                } else if paths.iter().any(|s| Path::new(s) == p) {
-                    "✓"
-                } else {
-                    "·"
-                },
-                short(&p.file_name().unwrap_or_default().to_string_lossy())
-            )
-        }
-        println!("{}", messages::NAVIGATION);
-        let choice = ask(messages::NUMBER)?;
-        match choice.as_str() {
-            "" => return Ok(()),
-            ".." => {
-                dir.pop();
-                offset = 0
-            }
-            "n" if offset + 7 < items.len() => offset += 7,
-            "p" => offset = offset.saturating_sub(7),
-            _ => {
-                if let Some((file, p)) = choice
-                    .parse::<usize>()
-                    .ok()
-                    .and_then(|i| i.checked_sub(1))
-                    .and_then(|i| items.get(i))
-                {
-                    if *file {
-                        if let Some(s) = p.to_str() {
-                            add(paths, s.into())
-                        } else {
-                            println!("{}", messages::INVALID_PATH)
-                        }
-                    } else {
-                        dir = p.clone();
-                        offset = 0
-                    }
-                } else {
-                    println!("{}", messages::UNAVAILABLE)
-                }
-            }
-        }
-    }
 }
 fn save(dest: &str, chats: &[Conversation]) -> Result<()> {
     let p = Path::new(dest);
@@ -193,92 +99,6 @@ fn preview(batch: &Batch) {
     println!("{}", messages::overview(chats));
     println!("{}", messages::EXCLUDED);
 }
-fn tui() -> Result<()> {
-    page("OPEN WEBUI");
-    println!("{}", messages::MODES);
-    let md = loop {
-        match ask(messages::MODE)?.as_str() {
-            "" | "1" => break false,
-            "2" => break true,
-            "q" => return Ok(()),
-            _ => println!("{}", messages::CHOOSE_MODE),
-        }
-    };
-    let mut paths = vec![];
-    loop {
-        page(messages::SOURCES);
-        println!("{}", messages::SOURCE_HELP);
-        loop {
-            let s = ask(&messages::files(paths.len()))?;
-            match s.as_str() {
-                "q" => return Ok(()),
-                "-" => {
-                    paths.pop();
-                }
-                "" if !paths.is_empty() => break,
-                "b" | "" => {
-                    if let Err(e) = browse(&mut paths, std::env::current_dir()?) {
-                        println!("{e}")
-                    }
-                }
-                _ => {
-                    let p = expand(&s);
-                    if Path::new(&p).is_dir() {
-                        if let Err(e) = browse(&mut paths, fs::canonicalize(p)?) {
-                            println!("{e}")
-                        }
-                    } else {
-                        add(&mut paths, p)
-                    }
-                }
-            }
-            if let Some(p) = paths.last() {
-                println!("  + {p:?}")
-            }
-        }
-        let report = match convert_files(&paths, md) {
-            Ok(v) => v,
-            Err(e) => {
-                println!("{}", messages::retry(clean(&format!("{e:#}"))));
-                continue;
-            }
-        };
-        preview(&report);
-        loop {
-            let d = ask(messages::DESTINATION)?;
-            if d == "-" {
-                break;
-            }
-            let dest = if d.is_empty() {
-                "openwebui.json".into()
-            } else {
-                expand(&d)
-            };
-            println!("→ {dest:?}");
-            match ask(messages::CONFIRM)?.as_str() {
-                "p" => {
-                    println!(
-                        "{}",
-                        short(
-                            report
-                                .chats
-                                .first()
-                                .and_then(|c| c.chat.messages.first())
-                                .map_or("", |m| m.content.as_str())
-                        )
-                    );
-                    continue;
-                }
-                "-" => break,
-                "y" | "Y" => match save(&dest, &report.chats) {
-                    Ok(()) => return Ok(()),
-                    Err(e) => println!("! {}", clean(&format!("{e:#}"))),
-                },
-                _ => return Ok(()),
-            }
-        }
-    }
-}
 fn run() -> Result<()> {
     let a = std::env::args_os()
         .skip(1)
@@ -294,9 +114,12 @@ fn run() -> Result<()> {
         {
             return screen::run();
         }
-        return tui();
+        anyhow::bail!(
+            "Open ctransit in an interactive terminal, or use --check or -o. {}",
+            messages::USAGE
+        );
     }
-    if matches!(a[0].as_str(), "--simple" | "--help" | "--version") {
+    if matches!(a[0].as_str(), "--help" | "--version") {
         ensure!(
             a.len() == 1,
             "{} must be used alone. {}",
@@ -304,7 +127,6 @@ fn run() -> Result<()> {
             messages::USAGE
         );
         match a[0].as_str() {
-            "--simple" => return tui(),
             "--help" => println!("{}", messages::HELP),
             _ => println!("ChatTransit {}", env!("CARGO_PKG_VERSION")),
         }

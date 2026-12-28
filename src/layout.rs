@@ -8,12 +8,12 @@ pub enum Ink {
     Text,
     Muted,
     Accent,
-    Violet,
-    Good,
+    Blue,
+    Gold,
     Alert,
     Border,
     Selected,
-    Tab,
+    Badge,
     Bar,
 }
 use Ink::*;
@@ -21,16 +21,16 @@ use Ink::*;
 impl Ink {
     fn colors(self) -> (&'static str, &'static str) {
         match self {
-            Text => ("219;223;239", "26;28;40"),
-            Muted => ("161;170;200", "26;28;40"),
-            Accent => ("255;170;111", "26;28;40"),
-            Violet => ("197;164;255", "26;28;40"),
-            Good => ("121;222;192", "26;28;40"),
-            Alert => ("255;154;159", "26;28;40"),
-            Border => ("96;105;139", "26;28;40"),
-            Selected => ("243;235;255", "60;61;90"),
-            Tab => ("27;25;42", "192;161;251"),
-            Bar => ("217;224;255", "45;50;74"),
+            Text => ("225;238;246", "13;24;36"),
+            Muted => ("151;178;197", "13;24;36"),
+            Accent => ("95;229;209", "13;24;36"),
+            Blue => ("137;190;255", "13;24;36"),
+            Gold => ("255;205;129", "13;24;36"),
+            Alert => ("255;154;159", "13;24;36"),
+            Border => ("73;103;129", "13;24;36"),
+            Selected => ("244;253;255", "25;65;81"),
+            Badge => ("10;32;43", "95;229;209"),
+            Bar => ("211;231;243", "24;46;64"),
         }
     }
 }
@@ -66,7 +66,7 @@ impl Frame {
         let color = std::env::var_os("NO_COLOR").is_none();
         let mut buf = String::from("\x1b[0m");
         if color {
-            buf.push_str("\x1b[48;2;26;28;40m");
+            buf.push_str("\x1b[48;2;13;24;36m");
         }
         buf.push_str("\x1b[2J");
         Self { w, h, buf, color }
@@ -83,7 +83,7 @@ impl Frame {
             write!(self.buf, "\x1b[38;2;{fg}m\x1b[48;2;{bg}m").unwrap();
         }
         self.buf.push_str(&text);
-        if matches!(style, Selected | Tab | Bar) {
+        if matches!(style, Selected | Badge | Bar) {
             let used: usize = text.chars().filter_map(|c| c.width()).sum();
             self.buf.push_str(&" ".repeat(n.saturating_sub(used)));
         }
@@ -101,7 +101,7 @@ impl Frame {
             x + 2,
             y,
             w - 4,
-            if active { Accent } else { Violet },
+            if active { Accent } else { Blue },
             &format!(" {title} "),
         );
     }
@@ -109,20 +109,14 @@ impl Frame {
         let w = self.w;
         self.put(1, 0, 15, Accent, "⇢ ChatTransit");
         if w < 69 {
-            self.put(16, 0, w - 16, Violet, title);
+            self.put(16, 0, w - 16, Blue, title);
             return;
         }
         self.put(16, 0, 10, Muted, env!("CARGO_PKG_VERSION"));
-        for (i, label) in ["Import", "Review", "Save"].iter().enumerate() {
-            let x = (w / 2).max(43) - 17 + i * 11;
-            let name = if i == step {
-                format!("› {label}")
-            } else {
-                format!("  {label}")
-            };
-            self.put(x, 0, 10, if i == step { Tab } else { Muted }, &name);
-        }
-        self.put(w - 10, 0, 10, Good, "● Offline");
+        let stage = ["Choose files", "Review chats", "Save export"][step];
+        let progress = format!("Step {} of 3  ──  {stage}", step + 1);
+        let width = progress.chars().count();
+        self.put(w - width - 2, 0, width, Blue, &progress);
     }
     pub fn footer(&mut self, hints: &str) {
         let row = self.h - 1;
@@ -137,7 +131,7 @@ impl Frame {
             if self.color {
                 write!(
                     self.buf,
-                    "\x1b[{};{}H\x1b[38;2;255;181;126m{}\x1b[38;2;217;224;255m {}",
+                    "\x1b[{};{}H\x1b[38;2;95;229;209m{}\x1b[38;2;211;231;243m {}",
                     row + 1,
                     x + 1,
                     key,

@@ -3,7 +3,7 @@ use std::{
     fs,
     io::Write,
     os::unix::fs::{symlink, PermissionsExt},
-    process::{Command, Stdio},
+    process::Command,
 };
 fn executable() -> Command {
     let path = env!("CARGO_BIN_EXE_ctransit");
@@ -113,21 +113,18 @@ fn safe_paths() {
     assert!(!run(&["--check", link.to_str().unwrap()]).status.success())
 }
 #[test]
-fn tui() {
+fn export_to_path_with_spaces() {
     let d = tempfile::tempdir().unwrap();
     let dest = d.path().join("with spaces.json");
-    let mut c = executable()
-        .stdin(Stdio::piped())
-        .stdout(Stdio::piped())
-        .spawn()
-        .unwrap();
-    writeln!(
-        c.stdin.take().unwrap(),
-        "1\nfixtures/roles.md\nfixtures/chat.md\nfixtures/generic.json\n\n{}\ny",
-        dest.display()
-    )
-    .unwrap();
-    assert!(c.wait().unwrap().success());
+    assert!(run(&[
+        "-o",
+        dest.to_str().unwrap(),
+        "fixtures/roles.md",
+        "fixtures/chat.md",
+        "fixtures/generic.json"
+    ])
+    .status
+    .success());
     assert_eq!(
         fs::metadata(&dest).unwrap().permissions().mode() & 0o777,
         0o600
@@ -330,7 +327,12 @@ fn help_lists_supported_switches() {
     assert!(help.starts_with("ctransit "));
     assert!(!help.contains("chattransit"));
     assert!(!help.contains("--lang"));
-    for flag in ["--simple", "--md", "-o ", "--check", "--help", "--version"] {
+    assert!(!help.contains("--simple"));
+    assert!(!run(&["--simple"]).status.success());
+    let no_tty = run(&[]);
+    assert!(!no_tty.status.success());
+    assert!(String::from_utf8_lossy(&no_tty.stderr).contains("interactive terminal"));
+    for flag in ["--md", "-o ", "--check", "--help", "--version"] {
         assert!(help.contains(flag), "{flag}");
     }
 }
