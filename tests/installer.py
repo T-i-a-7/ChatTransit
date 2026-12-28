@@ -27,7 +27,7 @@ class Installer(unittest.TestCase):
         root = Path(tmp.name)
         self.home = root / "home with spaces"
         self.home.mkdir()
-        self.bin = self.home / ".local/bin/chattransit"
+        self.bin = self.home / ".local/bin/ctransit"
         self.fake = root / "commands"
         self.fake.mkdir()
         self.mirror = root / "releases"
@@ -56,7 +56,7 @@ cp "$MIRROR/${3#*/releases/}" "$2"
             name = f"chattransit-{version}-linux-{arch}"
             data = f'#!/bin/sh\necho "ChatTransit {reported or version}"\n# {arch}\n'.encode()
             with tarfile.open(folder / (name + ".tar.gz"), "w:gz") as archive:
-                item = tarfile.TarInfo(name + "/chattransit")
+                item = tarfile.TarInfo(name + "/ctransit")
                 item.size = len(data)
                 archive.addfile(item, io.BytesIO(data))
         sums = run("sha256sum", *sorted(p.name for p in folder.iterdir()), cwd=folder).stdout
@@ -132,7 +132,7 @@ cp "$MIRROR/${3#*/releases/}" "$2"
         script(self.fake / "rpm", "exit 0")
         self.execute(success=False)
         (self.fake / "rpm").unlink()
-        script(self.fake / "chattransit", "exit 0")
+        script(self.fake / "ctransit", "exit 0")
         self.execute(success=False)
         self.assertFalse(self.bin.exists())
 

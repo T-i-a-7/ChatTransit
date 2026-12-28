@@ -15,14 +15,14 @@ curl -fsSL https://raw.githubusercontent.com/T-i-a-7/ChatTransit/main/install.sh
 
 This runs the script from the current main branch. Only do this if you trust that source. The embedded public key verifies the downloaded release. It cannot verify the script that contains it.
 
-The installer identifies your CPU, verifies the signature on the latest release's SHA-256 manifest, checks the matching archive and runs the extracted command with `--version`. It links `~/.local/bin/chattransit` to a versioned executable under `~/.local/share/chattransit-installer/`. It leaves your shell configuration alone.
+The installer identifies your CPU, verifies the signature on the latest release's SHA-256 manifest, checks the matching archive and runs the extracted command with `--version`. It links `~/.local/bin/ctransit` to a versioned executable under `~/.local/share/chattransit-installer/`. It leaves your shell configuration alone.
 
 If the command is missing from your PATH, run the following in your shell. Add the export line to your shell profile yourself if desired.
 
 ```sh
 export PATH="$HOME/.local/bin:$PATH"
-chattransit --version
-chattransit
+ctransit --version
+ctransit
 ```
 
 ## Optional inspection
@@ -53,7 +53,7 @@ Removal is immediate and works offline. It removes the managed link and verified
 
 ## Existing installations
 
-The script stops if another `chattransit` is active on PATH or the destination is occupied by a foreign file or link. It checks package ownership with dpkg-query, rpm, pacman and apk where available. A manually copied or modified binary is never automatically adopted. Use the original installation method to update or remove it.
+The script stops if another `ctransit` is active on PATH or the destination is occupied by a foreign file or link. It checks package ownership with dpkg-query, rpm, pacman and apk where available. A manually copied or modified binary is never automatically adopted. Use the original installation method to update or remove it.
 
 If interrupted, check that no installer is running before removing an empty `~/.local/share/chattransit-installer/.lock` directory. A failed verification should be investigated before retrying.
 
@@ -63,12 +63,12 @@ From a checkout with stable Rust, Cargo and a C linker, run the following comman
 
 ```sh
 cargo build --release --locked
-./target/release/chattransit --version
-./target/release/chattransit --check fixtures/demo.zip
+./target/release/ctransit --version
+./target/release/ctransit --check fixtures/demo.zip
 ```
 
 This runs directly from the build directory. Keep using Cargo for this copy.
 
 ## Manual archives
 
-If you have a verified Linux archive, extract it, enter the extracted directory and run `./chattransit`. Choose the archive matching `uname -m`. Manual copies remain independent of the installer.
+If you have a verified Linux archive, extract it, enter the extracted directory and run `./ctransit`. Choose the archive matching `uname -m`. Manual copies remain independent of the installer.

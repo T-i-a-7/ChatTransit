@@ -46,7 +46,7 @@ Use a disposable environment with Python 3.12, Open WebUI 0.14.3 (CPU dependenci
 
 ~~~bash
 set -e
-bin="$PWD/target/x86_64-unknown-linux-musl/release/chattransit"
+bin="$PWD/target/x86_64-unknown-linux-musl/release/ctransit"
 export FIREFOX="$(command -v firefox-esr)"
 export GECKODRIVER="$(command -v geckodriver)"
 python tools/pty_test.py "$bin"

@@ -23,7 +23,7 @@ case "$arch" in
     name=chattransit-$version-linux-$arch
     cargo build --release --locked --target "$target"
     mkdir "$tmp/$name"
-    install -m755 "${CARGO_TARGET_DIR:-target}/$target/release/chattransit" "$tmp/$name/"
+    install -m755 "${CARGO_TARGET_DIR:-target}/$target/release/ctransit" "$tmp/$name/"
     python3 tools/licenses.py "$tmp/$name/licenses" "$target"
     ;;
   *) exit 2 ;;

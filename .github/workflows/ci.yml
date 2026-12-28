@@ -68,7 +68,7 @@ jobs:
         run: |
           tools/package.sh "$ARCH"
           tar xzf dist/*-linux-"$ARCH".tar.gz -C "$RUNNER_TEMP"
-          bin=("$RUNNER_TEMP"/chattransit-*-linux-"$ARCH"/chattransit)
+          bin=("$RUNNER_TEMP"/chattransit-*-linux-"$ARCH"/ctransit)
           "${bin[0]}" --check fixtures/demo.zip
           .venv/bin/python tools/pty_test.py "${bin[0]}"
       - name: Check source distribution

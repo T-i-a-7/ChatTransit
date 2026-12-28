@@ -26,7 +26,7 @@ def check(root: Path, source: bool) -> None:
                 path for path in expected
                 if path.parts[0] in {"docs", "fixtures", "README.md", "CONTRIBUTING.md", "LICENSE", "install.sh"}
             }
-            actual = {p for p in staged if p.parts[0] not in {"licenses", "chattransit"}}
+            actual = {p for p in staged if p.parts[0] not in {"licenses", "ctransit"}}
         if expected != actual:
             for path in sorted(expected - actual):
                 print(f"Missing from package: {path}", file=sys.stderr)
@@ -38,7 +38,7 @@ def check(root: Path, source: bool) -> None:
         if not (root / "tools/package.sh").stat().st_mode & 0o111:
             raise SystemExit("The packaged build script must be executable.")
     else:
-        if not (root / "chattransit").stat().st_mode & 0o111:
+        if not (root / "ctransit").stat().st_mode & 0o111:
             raise SystemExit("The packaged binary must be executable.")
         if not (root / "licenses/NOTICE.md").is_file():
             raise SystemExit("Missing dependency notices.")
