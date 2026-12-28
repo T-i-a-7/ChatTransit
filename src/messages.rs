@@ -94,35 +94,19 @@ pub const JSON_OBJECT: &str = "oversized object or key";
 pub const DUPLICATE_KEY: &str = "duplicate JSON key, remove the duplicate";
 
 // Command line
-pub const CANCELLED: &str = "Input closed, conversion cancelled";
 pub const ALREADY_SELECTED: &str = "Already selected";
-pub const SELECTION_LIMIT: &str = "Limit of 256 files";
-pub const MISSING_FILE: &str = "Missing or unsupported file. Enter a path without quotes.";
-pub const LIST_LIMIT: &str = "Showing up to 10000 entries";
-pub const BROWSE: &str = "BROWSE";
-pub const NAVIGATION: &str = "n/p page · .. up · Enter done";
-pub const NUMBER: &str = "Number";
+pub const MISSING_FILE: &str = "File not found or not a regular file.";
 pub const INVALID_PATH: &str = "Path is not UTF-8";
-pub const UNAVAILABLE: &str = "Unavailable selection";
 pub const JSON_FILENAME: &str = "use a .json filename";
 pub const FOLDER: &str = "folder missing or not writable";
 pub const SAVE_ERROR: &str = "cannot save, check permissions and use an unused name";
 pub const PREVIEW: &str = "PREVIEW";
-pub const MODES: &str =
-    "1  Auto · JSON, JSONL, MD, TXT, ZIP\n2  Text only · MD and TXT including ZIP\nq  Quit";
-pub const MODE: &str = "Mode [1]";
-pub const CHOOSE_MODE: &str = "Choose 1, 2 or q";
-pub const SOURCES: &str = "01  SOURCES";
-pub const SOURCE_HELP: &str =
-    "Path or directory · b browse\n- remove last · q quit\nEnter to check";
-pub const DESTINATION: &str = "02  Output [openwebui.json] · - back";
-pub const CONFIRM: &str = "Save [y/N] · p first message · - back";
 pub const PATH_ENCODING: &str = "path is not UTF-8";
 pub const HELP: &str = "ctransit · Convert local conversations to Open WebUI JSON
 
-Usage
-  ctransit                          Browse files and review chats
-  ctransit --simple                 Use a line-based menu
+Run ctransit in a terminal to choose exports, review chats and pick a destination.
+
+Optional commands
   ctransit [--md] --check FILE ...  Validate and preview without writing
   ctransit [--md] -o NEW.json FILE ...  Export to a new file
   ctransit --help                   Show this help
@@ -150,30 +134,25 @@ pub fn overview(chats: &[crate::Conversation]) -> String {
 }
 
 // Terminal
-pub const LARGE_DIRECTORY: &str = "Directory too large, use --simple";
-pub const FILES_TITLE: &str = "01  Files";
-pub const QUEUE: &str = "Queue";
-pub const REVIEW: &str = "02  Review";
+pub const LARGE_DIRECTORY: &str = "Too many entries. Type the path instead.";
+pub const FILES_TITLE: &str = "Browse exports";
+pub const SELECTED: &str = "Selected files";
+pub const REVIEW: &str = "Chats to export";
 pub const DIAGNOSTICS: &str = "Diagnostics";
-pub const SAVE: &str = "03  Save";
+pub const SAVE: &str = "Save as";
 pub const TEXT: &str = "text";
 pub const MOVE_FILES: &str = "↑↓ move  Enter open/mark  ← up";
-pub const FILE_KEYS: &str = "v check  c queue  m mode  q quit";
-pub const MOVE_QUEUE: &str = "↑↓ move   Del remove";
-pub const QUEUE_KEYS: &str = "Esc files  v check  q quit";
-pub const MOVE_CHAT: &str = "↑↓ chat  p preview  a notes";
-pub const REVIEW_KEYS: &str = "Enter save  Esc files  q quit";
+pub const MOVE_SELECTED: &str = "↑↓ move   Del remove";
+pub const MOVE_CHAT: &str = "↑↓ chat  p preview  a details";
 pub const DETAILS: &str = "Conversion details";
 pub const SCROLL: &str = "↑↓ scroll";
-pub const BACK: &str = "Esc back  q quit";
 pub const OUTPUT_HINT: &str = "New JSON file · no overwrite";
 pub const EDIT_PATH: &str = "Type path · Ctrl+U clear";
-pub const CONFIRM_KEYS: &str = "Enter confirm   Esc cancel";
 pub const ATTACHMENTS: &str = "  Attachments   excluded";
 pub const MISSING: &str = "missing";
 pub const EMPTY: &str = "No items";
 pub const MINIMUM: &str = "Minimum 35×9";
-pub const QUIT: &str = "Esc to quit";
+pub const QUIT: &str = "Resize or Ctrl+C to quit";
 pub const EXCLUDED: &str = "Attachments and internal metadata excluded";
 pub const CORRECT_FILE: &str = "Remove file with Del or fix it and press v";
 pub const MAXIMUM_FILES: &str = "Maximum 256 files";
@@ -279,10 +258,6 @@ pub fn files(count: impl std::fmt::Display) -> String {
     format!("{} files", count)
 }
 
-pub fn retry(error: impl std::fmt::Display) -> String {
-    format!("! {}\nRemove the last file with - or quit with q.", error)
-}
-
 pub fn selected(
     count: impl std::fmt::Display,
     mode: impl std::fmt::Display,
@@ -298,7 +273,7 @@ pub fn chat_row(
     title: impl std::fmt::Display,
 ) -> String {
     format!(
-        "{:02}  {} msg  {} leaves  {}",
+        "{:02}  {} msg  {} paths  {}",
         index, messages, leaves, title
     )
 }

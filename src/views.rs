@@ -1,9 +1,36 @@
 //! Render the current step without changing the selection or reading chat files.
 use super::*;
 
+pub(super) fn confirm_quit(w: usize, h: usize, count: usize) -> Result<()> {
+    let mut f = Frame::new(w, h);
+    if w < 34 || h < 9 {
+        f.put(0, 0, w, Accent, "Quit? y / Esc to stay");
+    } else {
+        let width = (w - 2).min(54);
+        let x = (w - width) / 2;
+        let y = (h - 7) / 2;
+        f.panel(x, y, width, 7, "Quit ChatTransit?", true);
+        f.put(
+            x + 2,
+            y + 2,
+            width - 4,
+            Text,
+            if count > 0 {
+                "Clear the list and quit?"
+            } else {
+                "End this session?"
+            },
+        );
+        f.put(x + 2, y + 3, width - 4, Muted, "Originals stay intact.");
+        f.put(x + 2, y + 5, width - 4, Selected, " Esc Stay     y Quit");
+    }
+    f.draw()?;
+    Ok(())
+}
+
 fn home(frame: &mut Frame, pos: usize, count: usize, mode: bool, msg: &str) {
     let (w, h) = (frame.w, frame.h);
-    frame.header(0, "01  Import");
+    frame.header(0, "Choose files");
     let wide = w >= 79 && h >= 20;
     let left = if wide { w * 3 / 5 } else { w };
     let boxed = h >= 13;
@@ -34,7 +61,11 @@ fn home(frame: &mut Frame, pos: usize, count: usize, mode: bool, msg: &str) {
             "Choose a file or combine several.",
             "b",
         ),
-        ("Enter a file path".to_owned(), "Type or paste a path.", "p"),
+        (
+            "Paste or drop a file".to_owned(),
+            "Type, paste or drop one path.",
+            "p",
+        ),
         (
             format!("Selected files  ·  {count}"),
             "Check the list or remove a file.",
@@ -71,7 +102,7 @@ fn home(frame: &mut Frame, pos: usize, count: usize, mode: bool, msg: &str) {
                 left - pad - 7,
                 y,
                 7,
-                if i == pos { Tab } else { Violet },
+                if i == pos { Badge } else { Blue },
                 &format!(" {}", if i == pos { "Enter" } else { key }),
             );
         }
@@ -85,8 +116,8 @@ fn home(frame: &mut Frame, pos: usize, count: usize, mode: bool, msg: &str) {
             pad,
             h - 7,
             inner,
-            Violet,
-            "01  Choose   →   02  Review   →   03  Save",
+            Blue,
+            "Choose files   →   Review chats   →   Save",
         );
         frame.put(
             pad,
@@ -107,7 +138,7 @@ fn home(frame: &mut Frame, pos: usize, count: usize, mode: bool, msg: &str) {
             x,
             4,
             n,
-            Violet,
+            Blue,
             if mode { "Text only" } else { "Auto detection" },
         );
         frame.put(
@@ -136,9 +167,9 @@ fn home(frame: &mut Frame, pos: usize, count: usize, mode: bool, msg: &str) {
             frame.put(x, 7, n, Text, "ZIP archives");
         }
         let y = 5 + rh;
-        frame.put(x, y, n, Good, "Open WebUI");
+        frame.put(x, y, n, Gold, "Open WebUI");
         frame.put(x, y + 1, n, Text, "One JSON file");
-        frame.put(x, y + 3, n, Muted, "Review before saving");
+        frame.put(x, y + 3, n, Muted, "Pick folder at save");
         if y + 4 < h - 4 {
             frame.put(x, y + 4, n, Muted, "Originals stay intact");
         }
@@ -146,7 +177,7 @@ fn home(frame: &mut Frame, pos: usize, count: usize, mode: bool, msg: &str) {
     let next = if count > 0 {
         "v  Review selected files"
     } else if w >= 60 {
-        "Choose an export to begin. Your chats stay on this device."
+        "Your chats stay on this device. Choose an export to begin."
     } else {
         "Select an option with ↑↓"
     };
@@ -173,7 +204,7 @@ fn tail(text: &str, width: usize) -> String {
 
 fn path_editor(frame: &mut Frame, input: bool, text: &str, msg: &str, overview: &str) {
     let (w, h) = (frame.w, frame.h);
-    let title = if input { "01  Add export" } else { "03  Save" };
+    let title = if input { "Add export" } else { messages::SAVE };
     frame.header(if input { 0 } else { 2 }, title);
     let y = if h >= 15 { (h - 11) / 2 } else { 1 };
     let height = (h - 3).min(10);
@@ -185,9 +216,9 @@ fn path_editor(frame: &mut Frame, input: bool, text: &str, msg: &str, overview: 
         n,
         Text,
         if input {
-            "Type or paste a file path"
+            "Type, paste or drop a file"
         } else {
-            "Save Open WebUI JSON"
+            "Edit path · Tab for folder"
         },
     );
     frame.put(4, y + 3, n, Selected, &format!(" {}▏", tail(text, n - 2)));
@@ -211,7 +242,7 @@ fn path_editor(frame: &mut Frame, input: bool, text: &str, msg: &str, overview: 
             if input {
                 "Enter adds the file to your selection."
             } else {
-                "Existing files stay intact."
+                "Use a new .json filename. Existing files are safe."
             },
         );
     }
@@ -232,7 +263,7 @@ fn path_editor(frame: &mut Frame, input: bool, text: &str, msg: &str, overview: 
     frame.footer(if input {
         "Enter Add|Esc Back|^U Clear|⌫ Delete"
     } else {
-        "Enter Save|Esc Back|^U Clear|⌫ Delete"
+        "Enter Save|Tab Folder|Esc Back|^W Rename|^U Clear path"
     });
 }
 
@@ -242,6 +273,7 @@ pub(super) struct View<'a> {
     pub selected: &'a [String],
     pub files: &'a [Entry],
     pub dir: &'a Path,
+    pub hidden: bool,
     pub chats: &'a [Conversation],
     pub notes: &'a [String],
     pub overview: &'a str,
@@ -262,6 +294,7 @@ impl View<'_> {
             selected,
             files,
             dir,
+            hidden,
             chats,
             notes,
             overview,
@@ -275,8 +308,11 @@ impl View<'_> {
         } = self;
         let mut frame = Frame::new(w, h);
         let wide = w >= 79 && h >= 20;
-        let left = if wide { w * 2 / 3 } else { w };
-        let size = h.saturating_sub(if h >= 14 { 9 } else { 4 }).max(1);
+        let left = if wide { (w * 2 / 3).max(54) } else { w };
+        let mut size = h.saturating_sub(if h >= 14 { 9 } else { 4 }).max(1);
+        if pane == Pane::Review && h >= 16 {
+            size -= 1;
+        }
         let mut len = 0;
         if h < 9 || w < 34 {
             frame.put(0, 0, w, Accent, messages::MINIMUM);
@@ -297,7 +333,8 @@ impl View<'_> {
             let title = match pane {
                 Pane::Home | Pane::Input => unreachable!(),
                 Pane::Files => messages::FILES_TITLE,
-                Pane::Selected => messages::QUEUE,
+                Pane::Folder => "Choose folder",
+                Pane::Selected => messages::SELECTED,
                 Pane::Review => messages::REVIEW,
                 Pane::Notes => messages::DIAGNOSTICS,
                 Pane::Preview => "Preview",
@@ -306,7 +343,7 @@ impl View<'_> {
 
             let mut items = vec![];
             let (summary, help, keys) = match pane {
-                Pane::Files => {
+                Pane::Files | Pane::Folder => {
                     for entry in files {
                         let p = &entry.path;
                         let name = p.file_name().unwrap_or_default().to_string_lossy();
@@ -322,10 +359,12 @@ impl View<'_> {
                     (
                         tail(&dir.to_string_lossy(), left.saturating_sub(6)),
                         messages::MOVE_FILES,
-                        if files.get(pos).is_some_and(|e| e.directory) {
-                            "Enter Open|← Up|Esc Home|v Review|c Queue|m Mode|q Quit"
+                        if pane == Pane::Folder {
+                            "Space Use here|Enter Open|← Up|Esc Back|h Hidden"
+                        } else if files.get(pos).is_some_and(|e| e.directory) {
+                            "Enter Open|← Up|Esc Back|v Review|c Selected files|p Path|m Mode|q Quit"
                         } else {
-                            "Enter Review|Space Mark|v Batch|Esc Home|← Up|c Queue|m Mode|q Quit"
+                            "Enter Review|Space Mark|v Review marked|Esc Back|← Up|c Selected files|p Path|m Mode|q Quit"
                         },
                     )
                 }
@@ -344,7 +383,7 @@ impl View<'_> {
                         .collect();
                     (
                         messages::files(items.len()),
-                        messages::MOVE_QUEUE,
+                        messages::MOVE_SELECTED,
                         "Enter Review|Del Remove|Esc Back|p Add path|q Quit",
                     )
                 }
@@ -353,21 +392,29 @@ impl View<'_> {
                         let tree = &c.chat.history;
                         let leaves = tree.leaves();
                         items.push(if left >= 54 && h >= 14 {
+                            let width = left - 30;
+                            let name = crate::layout::fit(&c.title, width);
+                            let used: usize = name.chars().filter_map(|c| c.width()).sum();
                             format!(
-                                "{:>3}   {:>5}   {:>5}    {}",
+                                "{:>3}  {}{}  {:>8}  {:>5}",
                                 i + 1,
+                                name,
+                                " ".repeat(width - used),
                                 tree.messages.len(),
-                                leaves,
-                                short(&c.title)
+                                leaves
                             )
                         } else {
                             messages::chat_row(i + 1, tree.messages.len(), leaves, short(&c.title))
                         });
                     }
                     (
-                        overview.to_owned(),
+                        if left >= 54 {
+                            overview.to_owned()
+                        } else {
+                            format!("{} chats · {} files", chats.len(), selected.len())
+                        },
                         messages::MOVE_CHAT,
-                        "Enter Save|p Preview|a Notes|Esc Back|↑↓ Move|q Quit",
+                        "Enter Save as…|p Preview|a Details|Esc Back|↑↓ Move|q Quit",
                     )
                 }
                 Pane::Preview => {
@@ -412,7 +459,9 @@ impl View<'_> {
             len = items.len();
             pos = pos.min(len.saturating_sub(1));
             let start = pos.saturating_sub(size / 2).min(len.saturating_sub(size));
-            let stage = if pane == Pane::Review
+            let stage = if pane == Pane::Folder {
+                2
+            } else if pane == Pane::Review
                 || pane == Pane::Preview
                 || (pane == Pane::Notes && !chats.is_empty())
             {
@@ -426,12 +475,35 @@ impl View<'_> {
             let n = left - 2 * x;
             if boxed {
                 frame.panel(1, 2, left - 2, h - 5, title, true);
-                frame.put(x, 3, n, Violet, &summary);
+                frame.put(x, 3, n, Blue, &summary);
+                if pane == Pane::Review && h >= 16 {
+                    frame.put(
+                        x,
+                        h - 5,
+                        n,
+                        Muted,
+                        if n >= 40 {
+                            "All chats and branches will be exported."
+                        } else {
+                            "All branches included."
+                        },
+                    );
+                }
                 if pane == Pane::Review && left >= 54 {
-                    frame.put(x, 4, n, Tab, "    #    Msgs   Paths    Conversation");
+                    frame.put(
+                        x,
+                        4,
+                        n,
+                        Badge,
+                        &format!(
+                            "    #  {:<width$}  Messages  Paths",
+                            "Conversation",
+                            width = left - 30
+                        ),
+                    );
                 }
             } else {
-                frame.put(1, 1, n, Violet, &summary);
+                frame.put(1, 1, n, Blue, &summary);
             }
             if len == 0 {
                 frame.put(
@@ -439,7 +511,9 @@ impl View<'_> {
                     y,
                     n,
                     Muted,
-                    if pane == Pane::Selected {
+                    if pane == Pane::Folder {
+                        "No subfolders. Space to use this folder."
+                    } else if pane == Pane::Selected {
                         "No files yet. Esc to go back."
                     } else {
                         "No supported files here."
@@ -451,7 +525,7 @@ impl View<'_> {
                 let ink = if at {
                     Selected
                 } else if item.starts_with('✓') {
-                    Good
+                    Gold
                 } else {
                     Text
                 };
@@ -486,13 +560,17 @@ impl View<'_> {
                             review_pos
                         }];
                         let path = &chat.chat.messages;
-                        rows.push((Violet, short(&chat.title)));
+                        rows.push((Blue, short(&chat.title)));
+                        rows.push((Gold, format!("{} active turns", path.len())));
                         rows.push((
                             Text,
-                            format!("{} messages", chat.chat.history.messages.len()),
+                            if chat.chat.history.leaves() > 1 {
+                                "Multiple paths"
+                            } else {
+                                "Single path"
+                            }
+                            .into(),
                         ));
-                        rows.push((Text, format!("{} paths", chat.chat.history.leaves())));
-                        rows.push((Good, format!("Active path · {} turns", path.len())));
                         rows.push((
                             Muted,
                             format!(
@@ -505,12 +583,19 @@ impl View<'_> {
                         ));
                         rows.push((
                             Muted,
-                            format!(
-                                "Last turn · {}",
-                                path.last().map_or("—", |m| m.role.as_str())
-                            ),
+                            format!("Last · {}", path.last().map_or("—", |m| m.role.as_str())),
                         ));
-                        "Conversation"
+                        if pane == Pane::Review {
+                            rows.push((Blue, "p  Preview chat".into()));
+                        }
+                        "Focused chat"
+                    }
+                    Pane::Folder => {
+                        rows.push((Text, "Enter opens a folder".into()));
+                        rows.push((Text, "← goes up a level".into()));
+                        rows.push((Gold, "Space selects here".into()));
+                        rows.push((Muted, "Esc cancels".into()));
+                        "Choose folder"
                     }
                     Pane::Notes => {
                         rows.push((Text, format!("{} selected files", selected.len())));
@@ -519,14 +604,14 @@ impl View<'_> {
                             if chats.is_empty() {
                                 "Fix the input to continue"
                             } else {
-                                "Review before saving"
+                                "Pick folder at save"
                             }
                             .into(),
                         ));
                         "Import status"
                     }
                     _ => {
-                        rows.push((Violet, format!("{} selected", selected.len())));
+                        rows.push((Blue, format!("{} selected", selected.len())));
                         for file in selected.iter().rev().take(h.saturating_sub(16)) {
                             rows.push((
                                 Text,
@@ -541,9 +626,9 @@ impl View<'_> {
                         }
                         if selected.is_empty() {
                             rows.push((Muted, "Space marks a file".into()));
-                            rows.push((Muted, "Enter to review one file".into()));
+                            rows.push((Muted, "Enter to review".into()));
                         }
-                        "Selection"
+                        "Selected files"
                     }
                 };
                 frame.panel(left, 2, rw, h - 12, label, false);
@@ -551,9 +636,26 @@ impl View<'_> {
                     frame.put(side, 3 + i, sn, *color, line);
                 }
                 frame.panel(left, h - 9, rw, 6, "Destination", false);
-                frame.put(side, h - 8, sn, Good, "Open WebUI");
-                frame.put(side, h - 7, sn, Text, &tail(dest, sn));
-                frame.put(side, h - 5, sn, Muted, "Attachments excluded");
+                frame.put(side, h - 8, sn, Gold, "Open WebUI");
+                let destination = if pane == Pane::Folder {
+                    dir.to_string_lossy()
+                } else {
+                    dest.into()
+                };
+                frame.put(side, h - 7, sn, Text, &tail(&destination, sn));
+                frame.put(
+                    side,
+                    h - 5,
+                    sn,
+                    Muted,
+                    if pane == Pane::Review {
+                        "Enter to change path"
+                    } else if pane == Pane::Folder {
+                        "Space to use folder"
+                    } else {
+                        "Pick folder at save"
+                    },
+                );
             }
             let info = if !msg.is_empty() {
                 msg.to_owned()
@@ -571,17 +673,29 @@ impl View<'_> {
                     turn.original_role.as_ref().unwrap_or(&turn.role)
                 )
             } else if pane == Pane::Review && duplicates {
-                "Possible duplicates · a notes".into()
+                "Possible duplicates · a Details · All copies kept".into()
             } else if pane == Pane::Review {
-                format!("{} files · {} notes", selected.len(), notes.len())
+                format!(
+                    "All {} chats included · a Details · Attachments excluded",
+                    chats.len()
+                )
             } else if pane == Pane::Selected {
                 "p Add path · Enter Review".into()
-            } else if pane == Pane::Files {
-                format!(
-                    "{} selected · {} · ← up · Esc home",
-                    selected.len(),
-                    if md { "Text only" } else { "Auto" }
-                )
+            } else if matches!(pane, Pane::Files | Pane::Folder) {
+                let toggle = if hidden {
+                    "h Hide hidden files"
+                } else {
+                    "h Show hidden files"
+                };
+                if pane == Pane::Folder {
+                    format!("{toggle} · Esc Back")
+                } else {
+                    format!(
+                        "{toggle} · {} selected · {} · ← Up",
+                        selected.len(),
+                        if md { "Text only" } else { "Auto" }
+                    )
+                }
             } else {
                 format!("{count} · {help}")
             };

@@ -28,8 +28,8 @@ if [ -t 1 ] && [ "${TERM:-dumb}" != dumb ]; then
     brand='⇢ ChatTransit'
 fi
 if [ -t 1 ] && [ "${TERM:-dumb}" != dumb ] && [ -z "${NO_COLOR+x}" ]; then
-    accent=$(printf '\033[1;38;5;215m')
-    highlight=$(printf '\033[1;38;5;147m')
+    accent=$(printf '\033[1;38;5;80m')
+    highlight=$(printf '\033[1;38;5;111m')
     success=$(printf '\033[38;5;121m')
     failure=$(printf '\033[1;38;5;210m')
     reset=$(printf '\033[0m')

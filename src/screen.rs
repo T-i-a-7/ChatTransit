@@ -30,15 +30,19 @@ struct Entry {
     path: PathBuf,
 }
 
-fn list(dir: &Path) -> Result<Vec<Entry>> {
+fn list(dir: &Path, hidden: bool, folders_only: bool) -> Result<Vec<Entry>> {
     let mut files = vec![];
     for (i, e) in fs::read_dir(dir)?.enumerate() {
         ensure!(i < 10000, messages::LARGE_DIRECTORY);
         let e = e?;
+        if !hidden && e.file_name().as_encoded_bytes().starts_with(b".") {
+            continue;
+        }
         let t = e.file_type()?;
         let p = e.path();
         if t.is_dir()
-            || t.is_file()
+            || !folders_only
+                && t.is_file()
                 && matches!(
                     p.extension()
                         .unwrap_or_default()
@@ -57,6 +61,44 @@ fn list(dir: &Path) -> Result<Vec<Entry>> {
     files.sort();
     Ok(files)
 }
+// A terminal can deliver a drop as a path or a local file URI. Never run shell input.
+fn input_path(value: &str) -> Option<String> {
+    let text = value.trim();
+    let quoted = text
+        .strip_prefix('"')
+        .and_then(|v| v.strip_suffix('"'))
+        .or_else(|| text.strip_prefix('\'').and_then(|v| v.strip_suffix('\'')));
+    let raw = quoted.unwrap_or(text);
+    let path = if let Some(uri) = raw.strip_prefix("file://") {
+        let local = uri
+            .strip_prefix("localhost/")
+            .or_else(|| uri.strip_prefix('/'))?;
+        if local.contains(['?', '#', ' ']) {
+            return None;
+        }
+        let mut bytes = local.bytes();
+        let mut decoded = vec![b'/'];
+        while let Some(c) = bytes.next() {
+            decoded.push(if c == b'%' {
+                let hi = (bytes.next()? as char).to_digit(16)?;
+                let lo = (bytes.next()? as char).to_digit(16)?;
+                (hi * 16 + lo) as u8
+            } else {
+                c
+            });
+        }
+        String::from_utf8(decoded).ok()?
+    } else {
+        let path = expand(raw);
+        if quoted.is_none() && path.contains("\\ ") && !Path::new(&path).exists() {
+            path.replace("\\ ", " ")
+        } else {
+            path
+        }
+    };
+    (!path.is_empty() && path.len() <= 4096 && clean(&path) == path).then_some(path)
+}
+
 fn wrap(text: &str, width: usize, items: &mut Vec<String>) {
     for line in text.lines() {
         let mut part = String::new();
@@ -125,18 +167,26 @@ enum Pane {
     Review,
     Preview,
     Output,
+    Folder,
     Notes,
     Selected,
 }
 pub fn run() -> Result<()> {
     let mut dir = std::env::current_dir()?;
     let mut files: Vec<Entry> = vec![];
+    let mut show_hidden_files = false;
+    let mut show_hidden_folders = false;
+    let mut folder = dir.clone();
+    let mut folders = vec![];
+    let mut confirming = false;
+    let mut input_back = (Pane::Home, 0);
+    let mut review_back = (Pane::Home, 0);
     terminal::enable_raw_mode()?;
     let guard = Guard;
     let mut out = io::stdout();
     execute!(out, EnterAlternateScreen, event::EnableBracketedPaste, Hide)?;
     let mut pane = Pane::Home;
-    let mut back = Pane::Home;
+    let mut selected_back = (Pane::Home, 0);
     let mut input = String::new();
     let mut pos = 0usize;
     let mut selected = Vec::<String>::new();
@@ -150,15 +200,38 @@ pub fn run() -> Result<()> {
     let mut md = false;
     let mut review_pos = 0;
     loop {
+        let hidden = if pane == Pane::Folder {
+            show_hidden_folders
+        } else {
+            show_hidden_files
+        };
         let (cols, rows) = terminal::size()?;
         let w = cols.saturating_sub(1) as usize;
         let h = rows as usize;
+        if confirming {
+            views::confirm_quit(w, h, selected.len())?;
+            match event::read()? {
+                Event::Key(key) if key.kind != KeyEventKind::Release => match key.code {
+                    K::Char('y' | 'Y') => break,
+                    K::Char('c') if key.modifiers.contains(KeyModifiers::CONTROL) => break,
+                    K::Esc | K::Char('n' | 'N') | K::Enter => confirming = false,
+                    _ => {}
+                },
+                _ => {}
+            }
+            continue;
+        }
         let (current, len, size) = views::View {
             pane,
             pos,
             selected: &selected,
-            files: &files,
-            dir: &dir,
+            files: if pane == Pane::Folder {
+                &folders
+            } else {
+                &files
+            },
+            dir: if pane == Pane::Folder { &folder } else { &dir },
+            hidden,
             chats: &chats,
             notes: &notes,
             overview: &overview,
@@ -180,7 +253,8 @@ pub fn run() -> Result<()> {
                     msg = "Paste one file path at a time.".into();
                     continue;
                 }
-                if matches!(pane, Pane::Home | Pane::Selected) {
+                if matches!(pane, Pane::Home | Pane::Selected | Pane::Files) {
+                    input_back = (pane, pos);
                     pane = Pane::Input;
                 }
                 let field = match pane {
@@ -206,9 +280,6 @@ pub fn run() -> Result<()> {
             break;
         }
         if h < 9 || w < 34 {
-            if k.code == K::Esc {
-                break;
-            }
             continue;
         }
         msg.clear();
@@ -240,11 +311,19 @@ pub fn run() -> Result<()> {
                 _ => {}
             }
         }
+        // Some terminals type an absolute path on drop instead of sending Event::Paste.
+        // Switch to the editor before any letters can trigger navigation shortcuts.
+        if matches!(pane, Pane::Home | Pane::Files | Pane::Selected)
+            && !ctrl
+            && matches!(k.code, K::Char('/' | '~' | '\'' | '"' | 'f'))
+        {
+            input_back = (pane, pos);
+            pane = Pane::Input;
+        }
         if pane == Pane::Input {
             match k.code {
                 K::Esc => {
-                    pane = Pane::Home;
-                    pos = 0;
+                    (pane, pos) = input_back;
                     input.clear();
                 }
                 K::Char('u') if ctrl => input.clear(),
@@ -253,13 +332,10 @@ pub fn run() -> Result<()> {
                     input.pop();
                 }
                 K::Enter => {
-                    let raw = input.trim();
-                    let raw = raw
-                        .strip_prefix('"')
-                        .and_then(|s| s.strip_suffix('"'))
-                        .or_else(|| raw.strip_prefix('\'').and_then(|s| s.strip_suffix('\'')))
-                        .unwrap_or(raw);
-                    let path = expand(raw);
+                    let Some(path) = input_path(&input) else {
+                        msg = "Enter one local file path.".into();
+                        continue;
+                    };
                     let full = std::env::current_dir()?.join(path);
                     if !fs::symlink_metadata(&full).is_ok_and(|m| m.is_file()) {
                         msg = messages::MISSING_FILE.into()
@@ -274,7 +350,9 @@ pub fn run() -> Result<()> {
                             pos = selected.len() - 1;
                         }
                         input.clear();
-                        back = Pane::Home;
+                        if input_back.0 != Pane::Selected {
+                            selected_back = input_back;
+                        }
                         pane = Pane::Selected;
                     } else {
                         msg = messages::INVALID_PATH.into();
@@ -294,6 +372,25 @@ pub fn run() -> Result<()> {
                     };
                     pos = review_pos
                 }
+                K::Tab => {
+                    let path = std::env::current_dir()?.join(expand(&dest));
+                    let start = if path.is_dir() {
+                        path.as_path()
+                    } else {
+                        path.parent().unwrap_or(&dir)
+                    };
+                    let start = start.ancestors().find(|p| p.is_dir()).unwrap_or(&dir);
+                    match list(start, show_hidden_folders, true) {
+                        Ok(entries) => {
+                            folder = start.to_owned();
+                            folders = entries;
+                            pane = Pane::Folder;
+                            pos = 0;
+                        }
+                        Err(e) => msg = format!("! {e}"),
+                    }
+                }
+                K::Char('w') if ctrl => dest.truncate(dest.rfind('/').map_or(0, |i| i + 1)),
                 K::Char('u') if ctrl => dest.clear(),
                 K::Char(c) if !ctrl && !c.is_control() && dest.len() < 4096 => dest.push(c),
                 K::Backspace => {
@@ -311,6 +408,44 @@ pub fn run() -> Result<()> {
                     }
                 }
                 _ => {}
+            }
+            continue;
+        }
+        if matches!(pane, Pane::Files | Pane::Folder) && k.code == K::Char('h') {
+            let (at, entries) = if pane == Pane::Folder {
+                (&folder, &mut folders)
+            } else {
+                (&dir, &mut files)
+            };
+            match list(at, !hidden, pane == Pane::Folder) {
+                Ok(updated) => {
+                    pos = entries
+                        .get(pos)
+                        .and_then(|current| updated.binary_search(current).ok())
+                        .unwrap_or(0);
+                    *entries = updated;
+                    if pane == Pane::Folder {
+                        show_hidden_folders = !hidden;
+                    } else {
+                        show_hidden_files = !hidden;
+                    }
+                }
+                Err(e) => msg = format!("! {e}"),
+            }
+            continue;
+        }
+        if pane == Pane::Folder && k.code == K::Char(' ') {
+            let name = Path::new(&dest)
+                .file_name()
+                .filter(|_| !dest.ends_with('/') && !Path::new(&expand(&dest)).is_dir())
+                .unwrap_or("openwebui.json".as_ref());
+            let path = folder.join(name);
+            if let Some(value) = path.to_str().filter(|v| clean(v) == *v && v.len() <= 4096) {
+                dest = value.to_owned();
+                pane = Pane::Output;
+                pos = 0;
+            } else {
+                msg = "Folder path too long or contains unsupported characters.".into();
             }
             continue;
         }
@@ -338,8 +473,8 @@ pub fn run() -> Result<()> {
             k.code
         };
         match code {
-            K::Char('q') => break,
-            K::Char('b') if pane == Pane::Home => match list(&dir) {
+            K::Char('q') => confirming = true,
+            K::Char('b') if pane == Pane::Home => match list(&dir, hidden, false) {
                 Ok(listing) => {
                     files = listing;
                     pane = Pane::Files;
@@ -347,7 +482,8 @@ pub fn run() -> Result<()> {
                 }
                 Err(e) => msg = format!("! {e}"),
             },
-            K::Char('p') if matches!(pane, Pane::Home | Pane::Selected) => {
+            K::Char('p') if matches!(pane, Pane::Home | Pane::Selected | Pane::Files) => {
+                input_back = (pane, pos);
                 pane = Pane::Input;
                 pos = 0;
             }
@@ -359,13 +495,16 @@ pub fn run() -> Result<()> {
             K::PageDown => pos += size,
             K::Esc => {
                 if pane == Pane::Home {
-                    break;
+                    confirming = true;
+                } else if pane == Pane::Folder {
+                    pane = Pane::Output;
+                } else if pane == Pane::Review {
+                    (pane, pos) = review_back;
                 } else if pane == Pane::Files {
                     pane = Pane::Home;
                     pos = 0;
-                } else if matches!(pane, Pane::Selected | Pane::Review) {
-                    pane = back;
-                    pos = 0;
+                } else if pane == Pane::Selected {
+                    (pane, pos) = selected_back;
                 } else if pane == Pane::Notes {
                     pane = if chats.is_empty() {
                         Pane::Selected
@@ -392,7 +531,7 @@ pub fn run() -> Result<()> {
                 pos = 0
             }
             K::Char('c') if matches!(pane, Pane::Files | Pane::Home) => {
-                back = pane;
+                selected_back = (pane, pos);
                 pane = Pane::Selected;
                 pos = 0
             }
@@ -401,20 +540,21 @@ pub fn run() -> Result<()> {
                 selected.remove(pos);
             }
             K::Char('v') if matches!(pane, Pane::Home | Pane::Selected | Pane::Files) => {
+                review_back = (pane, pos);
                 if pane != Pane::Selected {
-                    back = pane;
+                    selected_back = (pane, pos);
                 }
                 if selected.is_empty() {
                     msg = "Choose an export first".into();
                     continue;
                 }
                 let mut busy = Frame::new(w, h);
-                busy.header(0, "Import");
+                busy.header(0, "Checking files");
                 busy.put(
                     2,
                     h / 2,
                     w - 3,
-                    Violet,
+                    Blue,
                     &format!("Checking {} file(s)…", selected.len()),
                 );
                 busy.draw()?;
@@ -445,7 +585,14 @@ pub fn run() -> Result<()> {
                     }
                 }
             }
-            K::Left | K::Backspace | K::Enter | K::Right | K::Char(' ') if pane == Pane::Files => {
+            K::Left | K::Backspace | K::Enter | K::Right | K::Char(' ')
+                if matches!(pane, Pane::Files | Pane::Folder) =>
+            {
+                let (dir, files) = if pane == Pane::Folder {
+                    (&mut folder, &mut folders)
+                } else {
+                    (&mut dir, &mut files)
+                };
                 let target = if matches!(k.code, K::Left | K::Backspace) {
                     dir.parent().map(Path::to_owned)
                 } else {
@@ -453,14 +600,16 @@ pub fn run() -> Result<()> {
                 };
                 if let Some(p) = target {
                     if p.is_dir() {
-                        match list(&p) {
+                        match list(&p, hidden, pane == Pane::Folder) {
                             Ok(v) => {
-                                dir = p;
-                                files = v;
+                                *dir = p;
+                                *files = v;
                                 pos = 0
                             }
                             Err(e) => msg = format!("! {e}"),
                         }
+                    } else if pane == Pane::Folder {
+                        msg = "Folder unavailable.".into()
                     } else if let Some(s) = p.to_str() {
                         if let Some(i) = selected.iter().position(|x| x == s) {
                             selected.remove(i);
@@ -483,6 +632,28 @@ pub fn run() -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn drops_accept_only_local_paths() {
+        for input in [r"my\ chat.json", "'my chat.json' ", r#""my chat.json""#] {
+            assert_eq!(input_path(input).as_deref(), Some("my chat.json"));
+        }
+        assert_eq!(
+            input_path("file://localhost/tmp/a%20caf%C3%A9.json").as_deref(),
+            Some("/tmp/a café.json")
+        );
+        for invalid in [
+            "file://other/tmp/z",
+            "file:///tmp/%00",
+            "file:///tmp/%0a",
+            "file:///tmp/%ff",
+            "file:///tmp/%",
+            "file:///tmp/a file:///tmp/b",
+            "abc\ndef",
+        ] {
+            assert!(input_path(invalid).is_none());
+        }
+    }
 
     #[test]
     fn preview_keeps_non_leaf_selection_and_supports_independent_roots() {
