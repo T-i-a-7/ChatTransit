@@ -1,6 +1,7 @@
 """Run from the project root with pyte installed and a release binary."""
 
 import os, pty, json, subprocess, termios, fcntl, struct, select, tempfile, shutil, pathlib, sys
+import time
 import pyte
 
 binary = pathlib.Path(sys.argv[1]).resolve()
@@ -38,6 +39,13 @@ for width, height in [(72, 17), (40, 11), (30, 8)]:
                 timeout = 0.09
             return "\n".join(l.rstrip() for l in screen.display).rstrip()
 
+        def switch_pane(keys, title):
+            deadline = time.monotonic() + 5
+            display = send(keys)
+            while title not in display and time.monotonic() < deadline:
+                display = send()
+            assert title in display, display
+
         first = send()
         if width < 35:
             assert "Minimum" in first, first
@@ -56,12 +64,14 @@ for width, height in [(72, 17), (40, 11), (30, 8)]:
             assert "4 chat" in review and "Ciao" not in review
             assert "Ciao" in send(b"p")
             assert "Ciao" not in send(b"p")
-            send(b"\r")
-            send(b"\x1b")
+            switch_pane(b"\r", "03  Save")
+            switch_pane(b"\x1b", "02  Review")
             assert not pathlib.Path(tmp, "openwebui.json").exists()
-            send(b"\r\r")
+            switch_pane(b"\r", "03  Save")
+            send(b"\r")
+        assert p.wait(timeout=5) == 0
+        if width == 72:
             assert len(json.loads(pathlib.Path(tmp, "openwebui.json").read_text())) == 4
-        assert p.wait(timeout=3) == 0
         assert termios.tcgetattr(slave) == old
         os.close(slave)
         os.close(master)

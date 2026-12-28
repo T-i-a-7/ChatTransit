@@ -8,7 +8,10 @@ releases=https://github.com/T-i-a-7/ChatTransit/releases
 
 release_key() {
     cat <<'PUBLIC_KEY'
-RELEASE_PUBLIC_KEY_PENDING
+-----BEGIN PUBLIC KEY-----
+MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEIr48BIAkp8i7bFNOtKKuLyhuik2Y
+FBx4ZQy5OSoWLLdFvfostRrKL/MquV84VfGk+g2+FUIxfgYX5QpqJTTGbg==
+-----END PUBLIC KEY-----
 PUBLIC_KEY
 }
 
@@ -85,7 +88,7 @@ remove_old() {
 install_latest() {
     release_key > "$work/public.pem"
     openssl pkey -pubin -in "$work/public.pem" -noout 2>/dev/null ||
-        die "No release key is configured yet. Build from source using the README."
+        die "Invalid release public key. Check your copy of install.sh."
     fetch "$releases/latest/download/SHA256SUMS" "$work/sums"
     fetch "$releases/latest/download/SHA256SUMS.sig" "$work/sig"
     openssl dgst -sha256 -verify "$work/public.pem" -signature "$work/sig" "$work/sums" >/dev/null ||
@@ -93,7 +96,7 @@ install_latest() {
     printf 'Signature verified\n'
 
     entry=$(awk -v arch="$arch" '
-        NF == 2 && $2 ~ ("^chattransit-[0-9]+[.][0-9]+[.][0-9]+-linux-" arch "[.]tar[.]gz$") {
+        NF == 2 && $2 ~ ("^ctransit-[0-9]+[.][0-9]+[.][0-9]+-linux-" arch "[.]tar[.]gz$") {
             count++; print $1 " " $2
         }
         END {if (count != 1) exit 1}
@@ -101,7 +104,7 @@ install_latest() {
     expected=${entry%% *}
     name=${entry#* }
     package=${name%.tar.gz}
-    version=${package#chattransit-}
+    version=${package#ctransit-}
     version=${version%-linux-*}
     printf 'Latest stable release: %s\n' "$version"
     if [ -n "$old" ]; then

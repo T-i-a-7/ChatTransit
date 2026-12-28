@@ -3,7 +3,7 @@
 ChatTransit runs on Linux x86_64 and ARM64. Conversion is offline. Only installation and updates contact GitHub.
 
 > [!IMPORTANT]
-> The installer requires a signed [stable release](https://github.com/T-i-a-7/ChatTransit/releases/latest). Until the first signed release is available, use the source build below. The installer will stop if the verification key or release is missing.
+> The installer requires a signed [stable release](https://github.com/T-i-a-7/ChatTransit/releases/latest). Until the first signed release is available, use the source build below. The installer will stop if the release is missing or verification fails.
 
 ## Install from a signed release
 
@@ -71,4 +71,4 @@ This runs directly from the build directory. Keep using Cargo for this copy.
 
 ## Manual archives
 
-If you have a verified Linux archive, extract it, enter the extracted directory and run `./ctransit`. Choose the archive matching `uname -m`. Manual copies remain independent of the installer.
+If you have a verified Linux archive, extract it, enter the extracted directory and run `./ctransit`. Choose `ctransit-X.Y.Z-linux-x86_64.tar.gz` for x86_64 or `ctransit-X.Y.Z-linux-aarch64.tar.gz` for ARM64. Manual copies remain independent of the installer.

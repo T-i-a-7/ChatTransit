@@ -68,7 +68,7 @@ jobs:
         run: |
           tools/package.sh "$ARCH"
           tar xzf dist/*-linux-"$ARCH".tar.gz -C "$RUNNER_TEMP"
-          bin=("$RUNNER_TEMP"/chattransit-*-linux-"$ARCH"/ctransit)
+          bin=("$RUNNER_TEMP"/ctransit-*-linux-"$ARCH"/ctransit)
           "${bin[0]}" --check fixtures/demo.zip
           .venv/bin/python tools/pty_test.py "${bin[0]}"
       - name: Check source distribution
@@ -78,7 +78,7 @@ jobs:
         if: github.event_name == 'workflow_dispatch'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: chattransit-${{ matrix.arch }}
+          name: ctransit-${{ matrix.arch }}
           path: dist/
           compression-level: 0
           retention-days: 7
