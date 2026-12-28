@@ -35,7 +35,7 @@ Native import worked equally well on A. ChatTransit adds local validation, diagn
 
 - Open WebUI API and temporary SQLite via FastAPI TestClient returned eight chats with matching supplied titles, dates, message contents, roles, timestamps, links and current nodes. Coverage includes Unicode and 256 messages sharing a timestamp. Open WebUI filled six missing message timestamps with the same time during import. A second import produced eight distinct new IDs. Updating a to b and reading back preserved both children. Repeated imports can create duplicates.
 - Debian 13 x86_64, Rust 1.101.0. All 5 unit and 16 integration tests passed on native Linux and both release musl targets. ARM64 executed under QEMU. Tests include 80 generated trees and 80 broken variants, truncation, limits, unsafe ZIP paths, duplicate keys, overwrite protection and eight simultaneous writers with one successful save.
-- Twelve PTY runs across both architectures and languages at 72×17, 40×11 and 30×8 checked selection, hidden content, preview, cancellation, saving, errors, small-screen fallback and restoration of terminal settings. See the [terminal capture](assets/terminal.txt). No physical ARM hardware, Fedora KDE or Konsole session was available.
+- Twelve PTY runs across both architectures and languages at 72×17, 40×11 and 30×8 checked selection, hidden content, preview, cancellation, saving, errors, small-screen fallback and restoration of terminal settings. No physical ARM hardware, Fedora KDE or Konsole session was available.
 - Formatting and release Clippy with warnings denied passed. actionlint 1.7.9 passed locally. Hosted GitHub Actions was not run.
 - Six RustSec findings on zip 2.6.1 led to a locked upgrade to 9.10.1. cargo-audit 0.23.0 scanned 69 locked dependencies against 1,691 advisories at [database revision bc59f0e](https://github.com/RustSec/advisory-db/tree/bc59f0e1a3b483937cc168f612e1fee83e0216ec) with no reported findings. Recheck at release time. Packaging compares declared license expressions to tools/reviewed.json and collects upstream notices. This is no legal clearance.
 - Both stripped static ELF executables matched byte for byte across separate target directories on this host. Cross-host reproducibility remains untested. See the [release guide](RELEASE.md) for packaging and checksum verification.
@@ -49,6 +49,10 @@ These checks were run separately from the original build using Open WebUI 0.14.3
 - Nested import (D) added a previous question and answer, plus a separate alternative to that first answer. Both sends preserved the earlier exchange followed by the greeting, the chosen reply and the new prompt. The alternative first answer and the other sibling were absent.
 - Reloading after switching from RED to BLUE restored RED in A, B and D. The test reselected BLUE before sending, then selected RED and sent again.
 - The API round trip checked eight imports including model fields, repeated import and switching to the other sibling.
+
+## Guided terminal checks
+
+The current [terminal capture](assets/terminal.txt) shows the guided interface after 1.0.0. The PTY test covers the wide layout at 110×30 and 80×24, compact review at 72×17, diagnostics at 40×11, monochrome navigation at 35×9 and the resize prompt at 30×8. It checks that no files appear on startup, pasted paths require confirmation and previewing an alternative leaves the saved path unchanged.
 
 ## Reproduce optional integration tests
 
