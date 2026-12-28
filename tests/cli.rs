@@ -446,6 +446,28 @@ fn duplicate_warning_preserves_every_copy_and_compares_inactive_branches() {
 }
 
 #[test]
+fn cli_rejects_mixed_actions_before_loading_files() {
+    for args in [
+        &["--version", "--check"][..],
+        &["--help", "-o"],
+        &["--simple", "--md"],
+        &["--md"],
+        &["--check"],
+        &["-o", "--check", "missing.json"],
+        &["--check", "missing.json", "-o", "result.json"],
+        &["--md", "--md", "--check", "missing.json"],
+    ] {
+        let out = run(args);
+        assert!(!out.status.success());
+        assert!(String::from_utf8_lossy(&out.stderr).contains("ctransit --help"));
+        assert!(out.stdout.is_empty());
+    }
+    let out = run(&["--check", "fixtures/branches.json"]);
+    assert!(out.status.success());
+    assert!(String::from_utf8_lossy(&out.stdout).contains("3 messages · 1 branched"));
+}
+
+#[test]
 fn duplicate_warning_remains_visible_after_the_diagnostic_limit() {
     let files = vec!["fixtures/chat.md".to_string(); 140];
     let report = chattransit::convert_files(&files, false).unwrap();

@@ -118,8 +118,36 @@ pub const SOURCE_HELP: &str =
 pub const DESTINATION: &str = "02  Output [openwebui.json] · - back";
 pub const CONFIRM: &str = "Save [y/N] · p first message · - back";
 pub const PATH_ENCODING: &str = "path is not UTF-8";
-pub const HELP: &str = "ctransit [--simple]\nctransit [--md] (-o NEW.json | --check) FILE ...\nctransit --help | --version\nRun without options for the interactive menu.";
-pub const USAGE: &str = "see ctransit --help";
+pub const HELP: &str = "ctransit · Convert local conversations to Open WebUI JSON
+
+Usage
+  ctransit                          Browse files and review chats
+  ctransit --simple                 Use a line-based menu
+  ctransit [--md] --check FILE ...  Validate and preview without writing
+  ctransit [--md] -o NEW.json FILE ...  Export to a new file
+  ctransit --help                   Show this help
+  ctransit --version                Show the version
+
+Input
+  JSON, JSONL, NDJSON, Markdown, TXT or ZIP. Use --md before the
+  action for text only, including MD and TXT members of ZIP archives.
+  Use ./ for paths starting with a dash. Existing files are never replaced.
+
+Examples
+  ctransit --check export.zip
+  ctransit -o chats.json raw.json notes.md
+  ctransit --md -o text.json archive.zip";
+pub const USAGE: &str = "See ctransit --help for usage and examples.";
+
+// Shared review summary
+pub fn overview(chats: &[crate::Conversation]) -> String {
+    let count: usize = chats.iter().map(|c| c.chat.history.messages.len()).sum();
+    let branched = chats.iter().filter(|c| c.chat.history.leaves() > 1).count();
+    format!(
+        "{} chats · {count} messages · {branched} branched",
+        chats.len()
+    )
+}
 
 // Terminal
 pub const LARGE_DIRECTORY: &str = "Directory too large, use --simple";
