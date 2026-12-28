@@ -1,17 +1,25 @@
 # ChatTransit roadmap
 
-These features are planned. No release dates have been set.
+These are proposed priorities for the 1.x series. Versions and scope may change as we get feedback.
 
-## Release automation
+## 1.0.x · Fixes
 
-- Consider fully automated delivery after the manual draft process is proven. Define the release trigger, signing key custody, artifact verification and recovery procedure before enabling automatic publication.
+- Fix conversion, installation and terminal issues reported against 1.0.0. Reproduce each issue with a synthetic example before adding a regression test.
+- Check that fixes preserve existing CLI flags, conversation branches and previously supported input formats.
 
-## Distribution
+## 1.1.0 · Export and review
+
+- Let users choose the output folder and filename more easily. Keep the current default and never overwrite an existing file.
+- Expand the conversion summary with per-file counts and a breakdown of warnings. Keep message text hidden until the user opens a preview.
+- Add keyboard shortcuts for common review actions and show the available keys in context.
+- Separate terminal navigation from rendering so both can be tested independently. Verify the full interface at the supported terminal sizes.
+
+## Later 1.x · Installation and maintenance
 
 - Publish standalone portable Linux executables for x86_64 and ARM64 alongside the full archives.
 - Add native Linux packages, starting with .deb, .rpm and an AUR package.
 
-## Maintenance commands
+### Maintenance commands
 
 - `ctransit update --check` should report whether a newer stable release exists.
 - `ctransit update` should verify and install a release on explicit request.
@@ -19,7 +27,13 @@ These features are planned. No release dates have been set.
 
 Keep ordinary conversions offline and respect package manager ownership.
 
-## Platforms
+## Longer-term plans
+
+### Platforms
 
 - Add Windows support, including native paths, terminal behavior and installation.
 - Add macOS support and test on Apple Silicon and Intel.
+
+### Release automation
+
+- Consider fully automated delivery after the manual draft process is proven. Define the release trigger, signing key custody, artifact verification and recovery procedure before enabling automatic publication.
