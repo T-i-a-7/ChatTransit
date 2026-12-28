@@ -2,6 +2,10 @@
 
 These features are planned. No release dates have been set.
 
+## Release automation
+
+- Consider fully automated delivery after the manual draft process is proven. Define the release trigger, signing key custody, artifact verification and recovery procedure before enabling automatic publication.
+
 ## Distribution
 
 - Publish standalone portable Linux executables for x86_64 and ARM64 alongside the full archives.

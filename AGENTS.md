@@ -2,7 +2,7 @@
 
 ## Maintainer decisions
 
-- Keep CI/CD off until the maintainer requests it. Leave `tools/check.yml.disabled` outside `.github/workflows/`. Run checks locally.
+- Run read-only CI on pull requests into main and pushes to main. Release preparation is manual from main and must stop at an unpublished draft. Keep signing keys local and leave publication to the maintainer.
 - Use Git history for changes. Do not recreate a standalone changelog.
 - The maintainer chose `AGPL-3.0-only`. Keep the version fixed at 3 and include the full `LICENSE` in source and binary archives. The dependency inventory covers third-party code only.
 
