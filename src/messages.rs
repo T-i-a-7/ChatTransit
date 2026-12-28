@@ -1,6 +1,22 @@
 //! Interface text and diagnostics shared by the library and terminal.
 
 // Conversation tree
+pub const DUPLICATE: &str = "Possible duplicate";
+pub fn duplicate_notice(pairs: &[(usize, usize)]) -> String {
+    let list = pairs
+        .iter()
+        .take(8)
+        .map(|(a, b)| format!("{a} and {b}"))
+        .collect::<Vec<_>>()
+        .join(", ");
+    let more = if pairs.len() > 8 {
+        format!(" (+{} more)", pairs.len() - 8)
+    } else {
+        String::new()
+    };
+    format!("{DUPLICATE} chats · {list}{more}. Matching turns and branches. All copies kept.")
+}
+
 pub const TRUNCATED: &str = "More notices omitted, check files separately";
 pub const MISSING_MAPPING: &str = "missing mapping, export raw JSON";
 pub const NODE_LIMIT: &str = "more than 20000 nodes in conversation";

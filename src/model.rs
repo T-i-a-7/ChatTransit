@@ -32,6 +32,22 @@ pub struct History {
 }
 
 impl History {
+    // A warning only. Ignore export-specific IDs, dates, titles and selection.
+    pub(crate) fn content_key(&self) -> u64 {
+        use std::hash::{DefaultHasher, Hash, Hasher};
+        let mut state = DefaultHasher::new();
+        let mut stack: Vec<_> = self
+            .messages
+            .values()
+            .filter(|m| m.parent_id.is_none())
+            .collect();
+        while let Some(m) = stack.pop() {
+            (&m.role, &m.original_role, &m.content, m.children_ids.len()).hash(&mut state);
+            stack.extend(m.children_ids.iter().rev().map(|id| &self.messages[id]));
+        }
+        state.finish()
+    }
+
     pub fn leaves(&self) -> usize {
         self.messages
             .values()

@@ -127,7 +127,28 @@ mode = sys.argv[1]
 binpath = pathlib.Path(sys.argv[2]).resolve()
 src = root / "fixtures/branches.json"
 output = here / "result.json"
-if mode == "A":
+prefix = []
+if mode == "D":
+    # A previous exchange and a second fork outside the selected path.
+    prefix = ["First question", "First answer"]
+    conversation = json.loads(src.read_text())[0]
+    nodes = conversation["mapping"]
+    for key, role, content, parent, children in [
+        ("start", "user", prefix[0], "root", ["first", "unused"]),
+        ("first", "assistant", prefix[1], "start", ["u"]),
+        ("unused", "assistant", "OTHER_PATH", "start", []),
+    ]:
+        node = copy.deepcopy(nodes["u" if role == "user" else "a"])
+        node.update(id=key, parent=parent, children=children)
+        node["message"].update(id=key)
+        node["message"]["content"]["parts"] = [content]
+        nodes[key] = node
+    nodes["root"]["children"] = ["start"]
+    nodes["u"]["parent"] = "first"
+    source = here / "nested.json"
+    source.write_text(json.dumps(conversation))
+    subprocess.run([binpath, "-o", output, source], check=True)
+elif mode == "A":
     output = src
 elif mode == "B":
     subprocess.run([binpath, "-o", output, src], check=True)
@@ -210,7 +231,9 @@ def active():
 
 
 def switch(target):
-    button("Next message" if target == "BLUE" else "Previous message").click()
+    label = "Next message" if target == "BLUE" else "Previous message"
+    buttons = d.find_elements(By.CSS_SELECTOR, f'button[aria-label="{label}"]')
+    [b for b in buttons if b.is_displayed()][-1].click()
     until(lambda: "BRANCH_" + target in text())
     assert active() == target
 
@@ -227,7 +250,7 @@ def send(target):
     assert len(calls) == 1
     ctx = [m["content"] for m in calls[0]]
     print("PRIMARY", ctx, flush=True)
-    assert ctx == ["Ciao", "BRANCH_" + target, marker]
+    assert ctx == prefix + ["Ciao", "BRANCH_" + target, marker]
 
 
 try:
@@ -260,7 +283,10 @@ try:
                 for k, v in conn.execute("SELECT id,parent_id FROM chat_message")
             }
             print("IMPORTED GRAPH", active_id, parents, flush=True)
-            assert active_id == "a" and parents == {"u": None, "a": "u", "b": "u"}
+            expected = {"u": None, "a": "u", "b": "u"}
+            if mode == "D":
+                expected.update(start=None, first="start", unused="start", u="first")
+            assert active_id == "a" and parents == expected
         if any(
             e.is_displayed()
             for e in d.find_elements(

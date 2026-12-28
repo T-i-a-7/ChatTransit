@@ -399,3 +399,58 @@ fn native_selection_can_have_multiple_roots() {
     assert_eq!(chat.messages.len(), 1);
     assert_eq!(chat.messages[0].id, "b");
 }
+
+#[test]
+fn branch_models_follow_each_turn() {
+    for (active, expected) in [("follow", "zeta"), ("b", "alpha")] {
+        let v = serde_json::json!({"format":"chattransit","version":1,"active":active,"messages":[
+            {"id":"u","parent":null,"role":"user","content":"Q"},
+            {"id":"tool","parent":"u","role":"tool","content":"information"},
+            {"id":"a","parent":"tool","role":"assistant","model":"zeta","content":"Red"},
+            {"id":"b","parent":"u","role":"assistant","model":"alpha","content":"Blue"},
+            {"id":"follow","parent":"a","role":"user","content":"Next?"},
+            {"id":"other","parent":"b","role":"user","content":"More?"},
+            {"id":"reply","parent":"other","role":"assistant","model":"delta","content":"More"}
+        ]});
+        let batch =
+            chattransit::convert_bytes("test.json", serde_json::to_vec(&v).unwrap()).unwrap();
+        let chat = &batch.chats[0].chat;
+        let nodes = &chat.history.messages;
+        for (id, model) in [("u", expected), ("follow", "zeta"), ("other", "delta")] {
+            assert_eq!(nodes[id].models.as_ref().unwrap()[0], model);
+        }
+        assert_eq!(chat.messages[0].models, nodes["u"].models);
+        assert_eq!(chat.messages.last().unwrap().id, active);
+    }
+}
+
+#[test]
+fn duplicate_warning_preserves_every_copy_and_compares_inactive_branches() {
+    let mut chats: Vec<Value> =
+        serde_json::from_str(include_str!("../fixtures/branches.json")).unwrap();
+    chats.push(chats[0].clone());
+    chats[1]["title"] = "Other title".into();
+    chats[1]["current_node"] = "b".into();
+    chats.push(chats[0].clone());
+    chats[2]["mapping"]["b"]["message"]["content"]["parts"][0] = "Different".into();
+    let result =
+        chattransit::convert_bytes("test.json", serde_json::to_vec(&chats).unwrap()).unwrap();
+    assert_eq!(result.chats.len(), 3);
+    let matches: Vec<_> = result
+        .warnings
+        .iter()
+        .filter(|w| w.contains("Possible duplicate"))
+        .collect();
+    assert_eq!(matches.len(), 1);
+    assert!(matches[0].contains("1 and 2"));
+}
+
+#[test]
+fn duplicate_warning_remains_visible_after_the_diagnostic_limit() {
+    let files = vec!["fixtures/chat.md".to_string(); 140];
+    let report = chattransit::convert_files(&files, false).unwrap();
+    assert_eq!(report.chats.len(), 140);
+    assert_eq!(report.warnings.len(), 129);
+    assert!(report.warnings[0].contains("Possible duplicate"));
+    assert!(report.warnings.last().unwrap().contains("omitted"));
+}
