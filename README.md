@@ -9,7 +9,7 @@
 
 ## 📖 About
 
-ChatTransit is a small Rust converter with a scriptable CLI and a keyboard interface in English. It reads local chat archives, checks message relationships and builds native Open WebUI JSON. Use it when you want to keep alternative answers, combine several files or review a conversion before importing.
+Run `ctransit` to convert chats in a guided terminal interface. Everything runs locally. It reads local chat archives, checks message relationships and builds native Open WebUI JSON. Use it when you want to keep alternative answers, combine several files or review a conversion before importing.
 
 ## Install on Linux
 
@@ -44,40 +44,52 @@ Import the file once. Repeating the import can create duplicate chats. Open WebU
 | --- | --- |
 | ![File selection screenshot coming soon](docs/screenshots/files.svg) | ![Conversation review screenshot coming soon](docs/screenshots/review.svg) |
 
-## Keyboard interface
+## Convert your first chat
 
-Run `ctransit` in a terminal to start a new conversion. The interface is in English. Conversation text stays in its original language.
+Open a terminal and run **`ctransit`**. The header shows your current step. The shortcuts at the bottom change as you go.
 
-> The guided home screen requires ChatTransit 1.1.0 or later. If you have 1.0.0, [update the installation](docs/INSTALLATION.md#update-and-uninstall) to follow these steps.
+> These instructions cover the development build. In 1.1.0, type the output path directly in Save. The folder picker is available in [source builds](docs/INSTALLATION.md#build-from-source).
 
-1. **Import.** Press **Enter** to browse exports or **p** to enter a path. You can also paste one path directly on the home screen in terminals that support bracketed paste. The browser only opens when you request it.
-2. **Review.** Press **Enter** on a file to review it with any files already marked. To combine several exports, mark each with **Space** and press **v**. Check the conversation list before saving.
-3. **Save.** Press **Enter** to edit the destination. Press **Enter** again to write a new JSON file for Open WebUI. Existing files are never replaced.
+1. **Choose files.** Press **Enter** to browse. Open a file with **Enter**, or mark several with **Space** and press **v**. Enter on a file includes everything already marked.
+2. **Review chats.** Every conversation in the list and all its branches will be exported. Move with **↑ ↓** and press **p** to read the highlighted chat. Press **Enter** to choose where to save.
+3. **Save as.** Edit the path or press **Tab** to browse folders. Open a folder with **Enter**, then press **Space** to use the current folder. Check the full destination at the bottom. Only **Enter** in the path editor writes the JSON file. Existing files are never replaced.
+
+### Paste or drop a file
+
+Press **p** on the home screen and drag one local file into the terminal, or paste its path. Check the path and press **Enter** to add it to **Selected files**. Press **v** to review. Terminals that send bracketed paste also support pasting directly on the home screen.
+
+Drag and drop depends on the terminal. Choose the option that inserts the file path if your terminal offers a menu. Local `file://` URIs, quoted paths and backslash-escaped spaces are supported. If nothing appears, copy the path manually.
+
+### Keyboard shortcuts
 
 | Key | Action |
 |---|---|
 | ↑ ↓, Home, End, PgUp, PgDn | Move through the current list |
-| Enter, ← in the browser | Open a directory or review a file, go up one directory |
-| Space, v | Mark or unmark a file, review marked files |
-| c, Delete | Inspect the selection, remove an item |
+| Enter, ← in a folder | Open the highlighted item or go up one directory |
+| h | Show or hide dotfiles and hidden directories. They start hidden. |
+| Space, v in the file browser | Mark or unmark a file, review marked files |
+| c, Delete | Open Selected files, remove a file from the list |
 | m | Toggle automatic or text-only input |
-| a, p in review | Read diagnostic notes or preview the selected chat |
+| a, p in review | Read conversion details or preview the highlighted chat |
 | ← →, ↑ ↓ in preview | Compare paths or move between turns |
 | PgUp, PgDn in preview | Scroll the current turn |
-| Ctrl+U | Clear the input or output path |
-| Esc, q, Ctrl+C | Go back, quit outside the editor, or cancel |
-
-Use `ctransit --simple` for a line-based menu. The CLI remains available without an interactive terminal.
+| Tab, Ctrl+W in Save as | Choose a folder or clear just the filename |
+| Ctrl+U | Clear the entire input or output path |
+| Esc | Go back. On the home screen, ask before quitting. |
+| q outside text fields | Ask before quitting. Press **y** to quit or **Esc** to stay. |
+| Ctrl+C | Quit immediately without saving |
 
 Review shows the total number of chats, messages across all paths and chats with branches. Press **a** to see possible duplicate pairs by chat number. All copies stay in the export.
 
 Preview opens on the active path. Each turn shows up to 4,096 characters. **Preview only** marks an alternative path. Comparing paths leaves the exported selection unchanged. Press **p** or **Esc** to return to review.
 
-File names and conversation titles are visible. Message bodies stay hidden until you press p. The minimum size is 35 columns by 9 rows. Resize the terminal or press Esc if the screen is too small. Use NO_COLOR=1 for plain text.
+File names and conversation titles are visible. Message bodies stay hidden until you press p. The minimum size is 35 columns by 9 rows. Resize the terminal or press Ctrl+C if the screen is too small. Use NO_COLOR=1 for plain text.
 
 [View a sample terminal session](docs/assets/terminal.txt) with synthetic chats.
 
-## CLI examples
+## Optional CLI commands
+
+Use the CLI for quick checks, direct exports and scripts. Running without arguments requires an interactive terminal. The old line-based menu and `--simple` have been removed from the development build.
 
 These examples use the synthetic files in the repository or a release archive. For a source build, replace `ctransit` with `./target/release/ctransit`.
 

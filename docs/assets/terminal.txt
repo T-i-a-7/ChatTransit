@@ -1,17 +1,17 @@
- ⇢ ChatTransit  1.1.0       Import   › Review     Save       ● Offline
+ ⇢ ChatTransit  1.1.0                   Step 2 of 3  ──  Review chats
 
- ╭─ 02  Review ──────────────────────────────────────────────────────╮
+ ╭─ Chats to export ─────────────────────────────────────────────────╮
  │ 4 chats · 10 messages · 2 branched                                │
- │     #    Msgs   Paths    Conversation                             │
- │ ›   1       3       2    Caffè 🌙                                 │
- │     2       3       2    Tè 🌙                                    │
- │     3       2       1    Prova 🦀                                 │
- │     4       2       1    Una prova                                │
+ │     #  Conversation                               Messages  Paths │
+ │ ›   1  Caffè 🌙                                          3      2 │
+ │     2  Tè 🌙                                             3      2 │
+ │     3  Prova 🦀                                          2      1 │
+ │     4  Una prova                                         2      1 │
  │                                                                   │
  │                                                                   │
  │                                                                   │
- │                                                                   │
+ │ All chats and branches will be exported.                          │
  ╰────────────────────────────────────────────────────────────── 1/4 ╯
 
- Possible duplicates · a notes
- Enter Save  p Preview  a Notes  Esc Back  ↑↓ Move  q Quit
+ Possible duplicates · a Details · All copies kept
+ Enter Save as…  p Preview  a Details  Esc Back  ↑↓ Move  q Quit

@@ -52,7 +52,7 @@ These checks were run separately from the original build using Open WebUI 0.14.3
 
 ## Guided terminal checks
 
-The current [terminal capture](assets/terminal.txt) shows the guided interface in 1.1.0. The PTY test covers the wide layout at 110×30 and 80×24, compact review at 72×17, diagnostics at 40×11, monochrome navigation at 35×9 and the resize prompt at 30×8. It checks that no files appear on startup, pasted paths require confirmation and previewing an alternative leaves the saved path unchanged.
+The current [terminal capture](assets/terminal.txt) shows the development interface after 1.1.0. The PTY test covers the wide layout at 110×30 and 80×24, compact review at 72×17, diagnostics at 40×11, monochrome navigation at 35×9 and the resize prompt at 30×8. It checks that no files appear on startup, pasted paths require confirmation and previewing an alternative leaves the saved path unchanged. It covers hidden entries, quit confirmation, immediate cancellation, folder selection and renaming. The harness sends file URIs and typed paths through a pseudo-terminal. It does not exercise a desktop file manager or an emulator’s drop menu.
 
 ## Reproduce optional integration tests
 
