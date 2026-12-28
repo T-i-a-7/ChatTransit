@@ -15,9 +15,41 @@ FBx4ZQy5OSoWLLdFvfostRrKL/MquV84VfGk+g2+FUIxfgYX5QpqJTTGbg==
 PUBLIC_KEY
 }
 
+# Only decorate terminal output. A piped installation has no interactive stdin.
+accent= highlight= success= failure= reset=
+tick='OK'
+rail='|'
+cap='+'
+brand='ChatTransit'
+if [ -t 1 ] && [ "${TERM:-dumb}" != dumb ]; then
+    tick='✓'
+    rail='│'
+    cap='╰'
+    brand='⇢ ChatTransit'
+fi
+if [ -t 1 ] && [ "${TERM:-dumb}" != dumb ] && [ -z "${NO_COLOR+x}" ]; then
+    accent=$(printf '\033[1;38;5;215m')
+    highlight=$(printf '\033[1;38;5;147m')
+    success=$(printf '\033[38;5;121m')
+    failure=$(printf '\033[1;38;5;210m')
+    reset=$(printf '\033[0m')
+fi
+
 die() {
-    printf 'ChatTransit: %s\n' "$*" >&2
+    if [ -t 2 ]; then
+        printf '\n  %s! ChatTransit%s  %s\n' "$failure" "$reset" "$*" >&2
+    else
+        printf 'ChatTransit: %s\n' "$*" >&2
+    fi
     exit 1
+}
+
+step() {
+    printf '  %s%s%s  %s\n' "$highlight" "$1" "$reset" "$2"
+}
+
+done_step() {
+    printf '   %s%s%s   %s%s%s %s\n' "$highlight" "$rail" "$reset" "$success" "$tick" "$reset" "$1"
 }
 
 fetch() {
@@ -74,10 +106,14 @@ inspect() {
 }
 
 report_path() {
+    printf '\n  %sNext steps%s\n' "$accent" "$reset"
     case ":${PATH-}:" in
-        *":$bindir:"*) printf 'Run ctransit to get started.\n' ;;
-        *) printf '%s\n' 'Add the directory to your PATH for this shell:' '  export PATH="$HOME/.local/bin:$PATH"' ;;
+        *":$bindir:"*) ;;
+        *) printf '%s\n' '    Add the directory to your PATH for this shell' '    export PATH="$HOME/.local/bin:$PATH"' ;;
     esac
+    printf '    %s%-17s%s %s\n' "$highlight" 'ctransit' "$reset" 'Open the converter' \
+        "$highlight" 'ctransit --help' "$reset" 'See commands and examples'
+    printf '\n'
 }
 
 remove_old() {
@@ -86,6 +122,7 @@ remove_old() {
 }
 
 install_latest() {
+    step "1/3" "Check the latest signed release"
     release_key > "$work/public.pem"
     openssl pkey -pubin -in "$work/public.pem" -noout 2>/dev/null ||
         die "Invalid release public key. Check your copy of install.sh."
@@ -93,7 +130,6 @@ install_latest() {
     fetch "$releases/latest/download/SHA256SUMS.sig" "$work/sig"
     openssl dgst -sha256 -verify "$work/public.pem" -signature "$work/sig" "$work/sums" >/dev/null ||
         die "Release signature verification failed."
-    printf 'Signature verified\n'
 
     entry=$(awk -v arch="$arch" '
         NF == 2 && $2 ~ ("^ctransit-[0-9]+[.][0-9]+[.][0-9]+-linux-" arch "[.]tar[.]gz$") {
@@ -106,10 +142,10 @@ install_latest() {
     package=${name%.tar.gz}
     version=${package#ctransit-}
     version=${version%-linux-*}
-    printf 'Latest stable release: %s\n' "$version"
+    done_step "Signature verified for v$version"
     if [ -n "$old" ]; then
         if [ "$installed" = "v$version" ]; then
-            printf 'Already up to date.\n'
+            printf '\n  %sAlready up to date.%s  ChatTransit %s\n' "$success" "$reset" "$version"
             report_path
             return
         fi
@@ -117,9 +153,11 @@ install_latest() {
         [ "$newest" = "$version" ] || die "Refusing to downgrade $installed."
     fi
 
+    step "2/3" "Download the Linux $arch archive"
     fetch "$releases/download/v$version/$name" "$work/archive"
     [ "$(digest "$work/archive")" = "$expected" ] || die "Archive checksum mismatch."
-    printf 'Checksum verified\n'
+    done_step "SHA-256 checksum verified"
+    step "3/3" "Check the executable and install ctransit"
     # Stream only the expected member. Never extract paths from the archive.
     tar -xzOf "$work/archive" "$package/ctransit" > "$work/ctransit" ||
         die "Missing or unreadable executable."
@@ -139,7 +177,8 @@ install_latest() {
     fi
     staged=
     if [ -n "$old" ]; then remove_old; fi
-    printf 'Installed ChatTransit %s in %s\n' "$version" "$bin"
+    done_step "Executable verified and installed"
+    printf '   %s%s%s   %sReady%s  ChatTransit %s\n' "$highlight" "$cap" "$reset" "$success" "$reset" "$version"
     report_path
 }
 
@@ -158,7 +197,12 @@ main() {
     action=${1-install}
     case "$action" in
         install|--update|--uninstall) ;;
-        --help|-h) echo 'Usage: sh install.sh [--update | --uninstall]'; return ;;
+        --help|-h)
+            printf '%s\n' 'ChatTransit for Linux' \
+                '  sh install.sh              Install ctransit for your account' \
+                '  sh install.sh --update     Check and install the latest signed release' \
+                '  sh install.sh --uninstall  Remove ctransit and keep your conversations'
+            return ;;
         *) die "Usage: sh install.sh [--update | --uninstall]" ;;
     esac
     [ "$(uname -s)" = Linux ] || die "Only Linux is supported."
@@ -172,7 +216,13 @@ main() {
     bin=$bindir/ctransit
     base=$HOME/.local/share/chattransit-installer
     [ ! -L "$base" ] || die "Refusing a symbolic link at $base."
-    printf 'ChatTransit Installer\nLinux / %s\n' "$arch"
+    case $action in
+        install) label=Install ;;
+        --update) label=Update ;;
+        --uninstall) label=Uninstall ;;
+    esac
+    printf '\n  %s%s%s   /   %s%s%s\n' "$accent" "$brand" "$reset" "$highlight" "$label" "$reset"
+    printf '  Linux %s  %s  %s\n\n' "$arch" "$rail" "$bin"
     mkdir -p "$base"
     lock=$base/.lock
     mkdir "$lock" 2>/dev/null || die "Installer locked at $lock."
@@ -181,17 +231,21 @@ main() {
     trap cleanup EXIT
     trap 'exit 1' HUP INT TERM
     inspect
+    if [ -n "$old" ]; then
+        printf '  Current    %s\n\n' "$installed"
+    fi
     case "$action" in
         --uninstall)
             [ -n "$old" ] || die "No script-managed installation found."
+            step "1/1" "Remove $installed and its command link"
             rm "$bin"
             remove_old
-            printf 'ChatTransit removed. Conversation files were preserved.\n'
+            done_step "ChatTransit removed. Conversation files were preserved."
             return ;;
         --update) [ -n "$old" ] || die "Run sh install.sh first." ;;
         install)
             if [ -n "$old" ]; then
-                printf 'Already installed (%s). Use sh install.sh --update.\n' "$installed"
+                printf '  Already installed (%s). Use sh install.sh --update.\n' "$installed"
                 report_path
                 return
             fi ;;

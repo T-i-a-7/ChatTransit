@@ -115,10 +115,17 @@ cp "$MIRROR/${3#*/releases/}" "$2"
 
     def test_lifecycle(self):
         self.release("1.2.0")
-        self.assertIn(b"PATH", self.execute(pipe=True))
+        log = self.execute(pipe=True)
+        for label in (b"PATH", b"1/3", b"Signature verified", b"2/3", b"checksum verified",
+                      b"3/3", b"Ready", b"ctransit --help"):
+            self.assertIn(label, log)
+        self.assertNotIn(b"\x1b", log)
         self.env["PATH"] = str(self.bin.parent) + ":" + self.env["PATH"]
         self.assertIn(b"Already installed", self.execute())
-        self.assertIn(b"up to date", self.execute("--update"))
+        update = self.execute("--update")
+        self.assertIn(b"up to date", update)
+        self.assertEqual(update.count(b"Next steps"), 1)
+        self.assertNotIn(b"2/3", update)
         self.release("1.10.0")
         self.execute("--update")
         self.assertEqual(run(self.bin, "--version").stdout, b"ChatTransit 1.10.0\n")
