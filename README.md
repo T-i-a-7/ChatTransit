@@ -65,9 +65,15 @@ The interface is in English. ChatTransit preserves the original language of each
 | c, Delete | Inspect the selection, remove an item |
 | m | Toggle automatic or text-only input |
 | v | Validate the selected files |
-| a, p | Inspect diagnostic notes or toggle a short preview of the first message |
+| a, p | Read diagnostic notes or open the selected chat preview |
+| ← →, ↑ ↓ in preview | Compare paths or move between turns |
+| PgUp, PgDn in preview | Scroll the current turn |
 | Enter twice from review | Edit the destination, then confirm. Ctrl+U clears the field |
 | Esc, q, Ctrl+C | Go back, quit outside the editor, or cancel |
+
+Review shows the total number of chats, messages across all paths and chats with branches. Press **a** to see possible duplicate pairs by chat number. All copies stay in the export.
+
+Preview opens on the active path. Each turn shows up to 4,096 characters. **Preview only** marks an alternative path. Comparing paths leaves the exported selection unchanged. Press **p** or **Esc** to return to review.
 
 File names and conversation titles are visible. Message bodies stay hidden until you press p. The minimum size is 35 columns by 9 rows. Resize the terminal or press Esc if the screen is too small. Use NO_COLOR=1 for plain text.
 
@@ -82,6 +88,8 @@ ctransit --check fixtures/demo.zip
 ctransit -o result.json fixtures/raw.json fixtures/generic.json fixtures/roles.md
 ctransit --md -o text.json fixtures/chat.md
 ```
+
+Run `ctransit --help` for examples. Use one action at a time. Put `--md` before `--check` or `-o` for text-only imports. Prefix filenames starting with a dash with `./`.
 
 Exit status 1 indicates failure. A failed conversion leaves the destination untouched. Existing files are never replaced. Use a new filename on each run. Output is created with mode 0600. Keep original archives separately.
 

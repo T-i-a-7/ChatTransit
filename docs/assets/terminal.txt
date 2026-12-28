@@ -1,5 +1,5 @@
  ChatTransit   /   02  Review
-3 files · 4 chats · 6 notes
+4 chats · 10 messages · 2 branched
 ──────────────────────────────────────────────────────────────────────
 › 01  3 msg  2 leaves  Caffè 🌙
   02  3 msg  2 leaves  Tè 🌙
@@ -10,7 +10,7 @@
   ACTIVE PATH   2 messages
   Model         chatgpt
   Last role     assistant
-  Attachments   excluded
 Text only · Unix time 1700000000
-↑↓ chat  p text  a notes
+Possible duplicates · a notes
+↑↓ chat  p preview  a notes
 Enter save  Esc files  q quit

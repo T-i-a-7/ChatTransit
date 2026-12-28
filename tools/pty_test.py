@@ -62,8 +62,14 @@ for width, height in [(72, 17), (40, 11), (30, 8)]:
             review = send(b" \x1b[B \x1b[B v")
             print(review)
             assert "4 chat" in review and "Ciao" not in review
-            assert "Ciao" in send(b"p")
-            assert "Ciao" not in send(b"p")
+            assert "10 messages" in review and "2 branched" in review
+            assert "Possible duplicates" in review
+            switch_pane(b"a", "1 and 2")
+            switch_pane(b"\x1b", "02  Review")
+            switch_pane(b"p", "Ciao")
+            switch_pane(b"\x1b[B", "## User")
+            switch_pane(b"\x1b[C", "È B")
+            assert "È B" not in send(b"p")
             switch_pane(b"\r", "03  Save")
             switch_pane(b"\x1b", "02  Review")
             assert not pathlib.Path(tmp, "openwebui.json").exists()
@@ -71,7 +77,10 @@ for width, height in [(72, 17), (40, 11), (30, 8)]:
             send(b"\r")
         assert p.wait(timeout=5) == 0
         if width == 72:
-            assert len(json.loads(pathlib.Path(tmp, "openwebui.json").read_text())) == 4
+            saved = json.loads(pathlib.Path(tmp, "openwebui.json").read_text())
+            assert len(saved) == 4
+            assert saved[0]["chat"]["history"]["currentId"] == "a"
+            assert saved[0]["chat"]["messages"][-1]["id"] == "a"
         assert termios.tcgetattr(slave) == old
         os.close(slave)
         os.close(master)

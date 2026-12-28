@@ -51,10 +51,71 @@ fn list(dir: &Path) -> Result<Vec<PathBuf>> {
     files.sort();
     Ok(files)
 }
+fn wrap(text: &str, width: usize, items: &mut Vec<String>) {
+    for line in text.lines() {
+        let mut part = String::new();
+        let mut used = 0;
+        for c in clean(line).chars() {
+            let n = c.width().unwrap_or(0);
+            if used + n > width {
+                items.push(std::mem::take(&mut part));
+                used = 0
+            }
+            part.push(c);
+            used += n
+        }
+        items.push(part)
+    }
+}
+
+// Store one path at a time. Shared prefixes can be very long.
+#[derive(Default)]
+struct Preview {
+    ends: Vec<String>,
+    branch: usize,
+    path: Vec<String>,
+    turn: usize,
+}
+
+impl Preview {
+    fn open(history: &chattransit::History) -> Self {
+        let mut view = Self::default();
+        let mut stack: Vec<_> = history
+            .messages
+            .values()
+            .rev()
+            .filter(|m| m.parent_id.is_none())
+            .collect();
+        while let Some(m) = stack.pop() {
+            if m.id == history.current_id || m.children_ids.is_empty() {
+                if m.id == history.current_id {
+                    view.branch = view.ends.len();
+                }
+                view.ends.push(m.id.clone());
+            }
+            stack.extend(m.children_ids.iter().rev().map(|id| &history.messages[id]));
+        }
+        view.load(history);
+        view
+    }
+
+    fn load(&mut self, history: &chattransit::History) {
+        self.path.clear();
+        let mut next = Some(&self.ends[self.branch]);
+        while let Some(id) = next {
+            self.path.push(id.clone());
+            next = history.messages[id].parent_id.as_ref();
+        }
+        self.path.reverse();
+        self.turn = self.turn.min(self.path.len() - 1);
+    }
+}
+
 #[derive(PartialEq, Clone, Copy)]
 enum Pane {
     Files,
     Review,
+    Preview,
     Output,
     Notes,
     Selected,
@@ -73,7 +134,9 @@ pub fn run() -> Result<()> {
     let mut notes = Vec::<String>::new();
     let mut dest = String::from("openwebui.json");
     let mut msg = String::new();
-    let mut private = false;
+    let mut view = Preview::default();
+    let mut overview = String::new();
+    let mut duplicates = false;
     let mut md = false;
     let mut review_pos = 0;
     loop {
@@ -88,6 +151,7 @@ pub fn run() -> Result<()> {
             Pane::Selected => messages::QUEUE,
             Pane::Review => messages::REVIEW,
             Pane::Notes => messages::DIAGNOSTICS,
+            Pane::Preview => "Preview",
             Pane::Output => messages::SAVE,
         };
         lines.push((format!(" ChatTransit   /   {title}"), true));
@@ -145,26 +209,30 @@ pub fn run() -> Result<()> {
                         short(&c.title),
                     ))
                 }
+                (overview.clone(), messages::MOVE_CHAT, messages::REVIEW_KEYS)
+            }
+            Pane::Preview => {
+                let history = &chats[review_pos].chat.history;
+                let turn = &history.messages[&view.path[view.turn]];
+                let status = if view.ends[view.branch] == history.current_id {
+                    "active"
+                } else {
+                    "preview only"
+                };
+                let excerpt: String = turn.content.chars().take(4096).collect();
+                wrap(&excerpt, w.saturating_sub(5), &mut items);
+                if excerpt.len() < turn.content.len() {
+                    items.push("… Preview truncated".into());
+                }
                 (
-                    messages::review_counts(selected.len(), chats.len(), notes.len()),
-                    messages::MOVE_CHAT,
-                    messages::REVIEW_KEYS,
+                    format!("Path {}/{} · {status}", view.branch + 1, view.ends.len()),
+                    "←→ path  ↑↓ turn  PgUp/Dn text",
+                    "Esc or p back  q quit",
                 )
             }
             Pane::Notes => {
                 for note in &notes {
-                    let mut part = String::new();
-                    let mut used = 0;
-                    for c in clean(note).chars() {
-                        let n = c.width().unwrap_or(0);
-                        if used + n > w.saturating_sub(5) {
-                            items.push(std::mem::take(&mut part));
-                            used = 0
-                        }
-                        part.push(c);
-                        used += n
-                    }
-                    items.push(part)
+                    wrap(note, w.saturating_sub(5), &mut items);
                 }
                 (messages::DETAILS.into(), messages::SCROLL, messages::BACK)
             }
@@ -217,25 +285,37 @@ pub fn run() -> Result<()> {
                 messages::last_role(path.last().map_or("—", |m| m.role.as_str())),
                 false,
             ));
-            lines.push((messages::ATTACHMENTS.into(), false));
+            lines.push((
+                messages::unix_time(
+                    chats[pos]
+                        .created_at
+                        .map(|n| n.to_string())
+                        .unwrap_or_else(|| messages::MISSING.into()),
+                ),
+                false,
+            ));
         }
         let info = if !msg.is_empty() {
             msg.clone()
-        } else if pane == Pane::Review && private {
-            messages::preview_text(short(
-                chats[pos]
-                    .chat
-                    .messages
-                    .first()
-                    .map_or("", |m| m.content.as_str()),
-            ))
-        } else if pane == Pane::Review {
-            messages::unix_time(
-                chats[pos]
-                    .created_at
-                    .map(|n| n.to_string())
-                    .unwrap_or_else(|| messages::MISSING.into()),
+        } else if pane == Pane::Preview {
+            let turn = &chats[review_pos].chat.history.messages[&view.path[view.turn]];
+            let model = turn
+                .model
+                .as_deref()
+                .map(|m| format!(" · {m}"))
+                .unwrap_or_default();
+            format!(
+                "Turn {}/{} · {}{model}",
+                view.turn + 1,
+                view.path.len(),
+                turn.original_role.as_ref().unwrap_or(&turn.role)
             )
+        } else if pane == Pane::Review {
+            if duplicates {
+                "Possible duplicates · a notes".into()
+            } else {
+                format!("{} files · {} notes", selected.len(), notes.len())
+            }
         } else if len == 0 {
             messages::EMPTY.into()
         } else {
@@ -272,6 +352,34 @@ pub fn run() -> Result<()> {
             continue;
         }
         msg.clear();
+        if pane == Pane::Preview {
+            match k.code {
+                K::Esc | K::Char('p') => {
+                    pane = Pane::Review;
+                    pos = review_pos;
+                    view = Preview::default();
+                    continue;
+                }
+                K::Left | K::Right => {
+                    let count = view.ends.len();
+                    view.branch =
+                        (view.branch + if k.code == K::Left { count - 1 } else { 1 }) % count;
+                    view.load(&chats[review_pos].chat.history);
+                    pos = 0;
+                    continue;
+                }
+                K::Up | K::Down => {
+                    view.turn = if k.code == K::Up {
+                        view.turn.saturating_sub(1)
+                    } else {
+                        (view.turn + 1).min(view.path.len() - 1)
+                    };
+                    pos = 0;
+                    continue;
+                }
+                _ => {}
+            }
+        }
         if pane == Pane::Output {
             match k.code {
                 K::Esc => {
@@ -311,7 +419,6 @@ pub fn run() -> Result<()> {
             K::PageUp => pos = pos.saturating_sub(size),
             K::PageDown => pos += size,
             K::Esc => {
-                private = false;
                 if pane == Pane::Files {
                     break;
                 } else if pane == Pane::Notes {
@@ -326,15 +433,18 @@ pub fn run() -> Result<()> {
                     pos = 0
                 }
             }
-            K::Char('p') if pane == Pane::Review => private = !private,
+            K::Char('p') if pane == Pane::Review => {
+                review_pos = pos;
+                view = Preview::open(&chats[pos].chat.history);
+                pane = Pane::Preview;
+                pos = 0;
+            }
             K::Char('a') if pane == Pane::Review => {
-                private = false;
                 review_pos = pos;
                 pane = Pane::Notes;
                 pos = 0
             }
             K::Enter if pane == Pane::Review => {
-                private = false;
                 review_pos = pos;
                 pane = Pane::Output;
                 pos = 0
@@ -352,16 +462,27 @@ pub fn run() -> Result<()> {
                 match convert_files(&selected, md) {
                     Ok(v) => {
                         chats = v.chats;
+                        overview = messages::overview(&chats);
                         notes = v.warnings;
+                        duplicates = notes
+                            .iter()
+                            .any(|note| note.starts_with(messages::DUPLICATE));
                         notes.push(messages::EXCLUDED.into());
                         pane = Pane::Review;
                         pos = 0;
-                        private = false
                     }
                     Err(e) => {
                         let detail = format!("{e:#}");
-                        msg = format!("! {}", detail.rsplit(": ").next().unwrap_or(&detail));
-                        notes = vec![detail, messages::CORRECT_FILE.into()];
+                        msg = if selected.is_empty() {
+                            format!("! {detail}")
+                        } else {
+                            "Esc to edit the selection".into()
+                        };
+                        notes = vec![
+                            format!("Could not convert · {}", e.root_cause()),
+                            messages::CORRECT_FILE.into(),
+                            detail,
+                        ];
                         review_pos = 0;
                         if !selected.is_empty() {
                             pane = Pane::Notes;
@@ -403,4 +524,37 @@ pub fn run() -> Result<()> {
         }
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn preview_keeps_non_leaf_selection_and_supports_independent_roots() {
+        let batch = chattransit::convert_bytes(
+            "example.json",
+            br#"{"format":"chattransit","version":1,"active":"u","messages":[
+                {"id":"u","parent":null,"role":"user","content":"Question"},
+                {"id":"b","parent":"u","role":"assistant","content":"First"},
+                {"id":"a","parent":"u","role":"assistant","content":"Second"},
+                {"id":"x","parent":null,"role":"user","content":"Other"}
+            ]}"#
+            .to_vec(),
+        )
+        .unwrap();
+        let history = &batch.chats[0].chat.history;
+        let mut view = Preview::open(history);
+        assert_eq!(view.path, ["u"]);
+        assert_eq!(view.ends, ["u", "b", "a", "x"]);
+        view.branch = 1;
+        view.load(history);
+        assert_eq!(view.path, ["u", "b"]);
+        view.turn = 1;
+        view.branch = 3;
+        view.load(history);
+        assert_eq!(view.path, ["x"]);
+        assert_eq!(view.turn, 0);
+        assert_eq!(history.current_id, "u");
+    }
 }
