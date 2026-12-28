@@ -13,14 +13,14 @@ tmp=$(mktemp -d)
 trap 'rm -rf -- "$tmp"' EXIT
 case "$arch" in
   src)
-    name=chattransit-$version-src
+    name=ctransit-$version-src
     mkdir "$tmp/$name"
     cp --parents .github/workflows/{ci,release}.yml .gitignore AGENTS.md Cargo.toml Cargo.lock \
       src/*.rs tests/*.rs tests/installer.py tools/*.py tools/package.sh tools/sign-release.sh tools/reviewed.json "$tmp/$name/"
     ;;
   x86_64|aarch64)
     target=$arch-unknown-linux-musl
-    name=chattransit-$version-linux-$arch
+    name=ctransit-$version-linux-$arch
     cargo build --release --locked --target "$target"
     mkdir "$tmp/$name"
     install -m755 "${CARGO_TARGET_DIR:-target}/$target/release/ctransit" "$tmp/$name/"

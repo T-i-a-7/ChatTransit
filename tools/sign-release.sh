@@ -6,12 +6,16 @@ if [ "${1-}" = --draft ]; then
     draft=1
     shift
 fi
-[ "$#" = 1 ] || { echo 'Usage: sh tools/sign-release.sh [--draft] /absolute/path/to/private.pem' >&2; exit 1; }
-case $1 in /*) ;; *) echo 'Use an absolute key path.' >&2; exit 1 ;; esac
+case $# in
+    0) key=${HOME:?Set HOME or provide an absolute key path.}/.config/chattransit/keys/release-private.pem ;;
+    1) key=$1 ;;
+    *) echo 'Usage: sh tools/sign-release.sh [--draft] [/absolute/path/to/private.pem]' >&2; exit 1 ;;
+esac
+[ -f "$key" ] && [ -r "$key" ] || { echo "Cannot read signing key: $key" >&2; exit 1; }
+case $key in /*) ;; *) echo 'Use an absolute key path.' >&2; exit 1 ;; esac
 cd "$(dirname "$0")/.."
 version=$(sed -n 's/^version *= *"\([^"]*\)".*/\1/p' Cargo.toml)
-prefix=chattransit-$version
-key=$1
+prefix=ctransit-$version
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 sed -n '/^-----BEGIN PUBLIC KEY-----$/,/^-----END PUBLIC KEY-----$/p' install.sh > "$tmp/pub"

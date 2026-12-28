@@ -19,3 +19,11 @@ __pycache__/
 .env
 .env.*
 !.env.example
+
+# Local signing keys, backups and private key containers
+*.pem
+*.pem.*
+*.pem~
+*.key
+*.p12
+*.pfx

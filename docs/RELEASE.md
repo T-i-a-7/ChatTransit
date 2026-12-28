@@ -12,7 +12,7 @@ ChatTransit uses [AGPL-3.0-only](../LICENSE). Review third-party notices and run
 | You | Upload `SHA256SUMS.sig`, review the notes and click **Publish release**. | Users can install the new stable version. |
 | Installer | Verify the signature with the public key embedded in `install.sh`, then compare the downloaded archive to its fingerprint. | Installation stops if either check fails. |
 
-Set up the [signing keys](#release-signing) once before preparing the first release. Keep the private key on your machine. Only the public key goes into the installer. A signature confirms that the key holder signed the list. Review the build before signing it.
+The [release public key](#release-signing) is already embedded in the installer. Keep the private key on your machine. Only the public key goes into the installer. A signature confirms that the key holder signed the list. Review the build before signing it.
 
 ## Build
 
@@ -40,14 +40,14 @@ Linux CI runs on pull requests targeting `main` and pushes to `main`. It checks 
 
 ### Prepare a draft
 
-1. Before the first public release, follow the key setup below. Merge the reviewed public key and the intended Cargo version into `main`. Use a new version for every release.
+1. Check the release key fingerprint and merge the intended Cargo version into `main`. Use a new version for every release.
 2. On GitHub, open **Actions → Prepare release draft → Run workflow**, select **main** and run it. The workflow reuses Linux CI on that commit. It only creates a draft after all checks pass and the three archive checksums match.
 3. Open **Releases**. Check the draft version and commit. An existing tag, draft or release blocks another draft for that version. If an upload failed, inspect the partial draft before retrying.
 4. In a clean local checkout of the exact commit shown in the draft, use an empty `dist/` directory. Download the three archives and `SHA256SUMS` from the draft. Inspect the archives, compare them to the intended build and complete the acceptance checks. A checksum alone cannot establish provenance.
-5. Sign the downloaded manifest locally and upload only the resulting signature as a new asset. Substitute the draft tag and the path to your private key.
+5. Sign the downloaded manifest locally and upload only the resulting signature as a new asset. Enter your passphrase when OpenSSL prompts you. Substitute the draft tag for `vX.Y.Z`.
 
 ```sh
-sh tools/sign-release.sh --draft /absolute/path/to/release-private.pem
+sh tools/sign-release.sh --draft
 gh release upload vX.Y.Z dist/SHA256SUMS.sig
 ```
 
@@ -57,23 +57,28 @@ Only the draft job has write permission. It downloads artifacts from the same ru
 
 ## Release signing
 
-Before the first release, create a dedicated signing key outside the checkout. Keep the private key encrypted and backed up. For example, in a private directory on the signing machine run the following commands once with unused filenames.
+The signer defaults to `~/.config/chattransit/keys/release-private.pem`. To use another location, append the absolute file path to either signing command. Keep the encrypted private key and its backup outside the repository. Never upload them to GitHub.
+
+The SHA-256 fingerprint of the public key in DER format is
+`660e6ecff0af6b8fd812ebc02ea60c0d4533bbd2bf752f04b9889dd612b524b3`.
+Compare it with the maintainer’s copy from an independent channel. To check the installer key locally, run
 
 ```sh
-umask 077
-openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:prime256v1 -aes-256-cbc -out release-private.pem
-openssl pkey -in release-private.pem -pubout -out release-public.pem
+sed -n '/^-----BEGIN PUBLIC KEY-----$/,/^-----END PUBLIC KEY-----$/p' install.sh |
+  openssl pkey -pubin -outform DER | sha256sum
 ```
 
-Replace the single `RELEASE_PUBLIC_KEY_PENDING` line in `install.sh` with the complete public PEM including its delimiters. Review and commit the public key before building. Never put the private key in the repository or release. Communicate its public fingerprint through an independent channel. For rotation, distribute the newly reviewed installer before switching keys.
+For rotation, create a new encrypted P-256 key pair in a separate private directory. Review the new public PEM in `install.sh`, update the fingerprint and distribute the installer before signing with the new key.
 
-From the checkout containing the pinned public key, build all three archives above and run the signer with an absolute path.
+### Signing local builds
+
+For archives built locally with `tools/package.sh`, keep the individual `.sha256` files in `dist/` and run
 
 ```sh
-sh tools/sign-release.sh /absolute/path/to/release-private.pem
+sh tools/sign-release.sh
 ```
 
-The signer checks the individual archives and verifies its signature against the installer key. Only after success, attach the three versioned archives, `SHA256SUMS` and `SHA256SUMS.sig` to the same GitHub release. Tag the exact build commit as `vX.Y.Z` matching Cargo.toml. Publish as latest stable only after every asset is present. Never replace a released version in place.
+For version X.Y.Z the archives are `ctransit-X.Y.Z-linux-x86_64.tar.gz`, `ctransit-X.Y.Z-linux-aarch64.tar.gz` and `ctransit-X.Y.Z-src.tar.gz`. The signer checks the individual archives and verifies its signature against the installer key. Only after success, attach the three versioned archives, `SHA256SUMS` and `SHA256SUMS.sig` to the same GitHub release. Tag the exact build commit as `vX.Y.Z` matching Cargo.toml. Publish as latest stable only after every asset is present. Never replace a released version in place.
 
 ## Dependencies
 

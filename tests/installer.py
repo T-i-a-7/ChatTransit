@@ -53,7 +53,7 @@ cp "$MIRROR/${3#*/releases/}" "$2"
         folder = self.mirror / "download" / ("v" + version)
         folder.mkdir(parents=True)
         for arch in ["x86_64", "aarch64"]:
-            name = f"chattransit-{version}-linux-{arch}"
+            name = f"ctransit-{version}-linux-{arch}"
             data = f'#!/bin/sh\necho "ChatTransit {reported or version}"\n# {arch}\n'.encode()
             with tarfile.open(folder / (name + ".tar.gz"), "w:gz") as archive:
                 item = tarfile.TarInfo(name + "/ctransit")
@@ -75,6 +75,43 @@ cp "$MIRROR/${3#*/releases/}" "$2"
             input=self.installer.read_bytes() if pipe else b"")
         self.assertEqual(result.returncode == 0, success, result)
         return result.stdout
+
+    def test_release_signing(self):
+        project = self.installer.parent
+        tools = project / "tools"
+        tools.mkdir()
+        signer = tools / "sign-release.sh"
+        shutil.copy(ROOT / "tools/sign-release.sh", signer)
+        (project / "Cargo.toml").write_text('version = "1.2.0"\n')
+        dist = project / "dist"
+        dist.mkdir()
+        for kind in ("linux-x86_64", "linux-aarch64", "src"):
+            asset = f"ctransit-1.2.0-{kind}"
+            (dist / (asset + ".tar.gz")).write_text(kind)
+            (dist / (asset + ".sha256")).write_bytes(
+                run("sha256sum", asset + ".tar.gz", cwd=dist).stdout)
+
+        def sign(*args, success=True):
+            result = subprocess.run(["sh", signer, *args], env=self.env, cwd=self.home,
+                                    capture_output=True, stdin=subprocess.DEVNULL)
+            self.assertEqual(result.returncode == 0, success, result)
+
+        sign(success=False)
+        sign(self.key)
+        key = self.home / ".config/chattransit/keys/release-private.pem"
+        key.parent.mkdir(parents=True)
+        shutil.copy(self.key, key)
+        signature = dist / "SHA256SUMS.sig"
+        signature.unlink()
+        sign("--draft")
+        pub = run("openssl", "pkey", "-in", self.key, "-pubout").stdout
+        (dist / "test.pub").write_bytes(pub)
+        run("openssl", "dgst", "-sha256", "-verify", "test.pub", "-signature",
+            signature, "SHA256SUMS", cwd=dist)
+        signature.unlink()
+        (dist / "ctransit-1.2.0-src.tar.gz").write_text("changed")
+        sign("--draft", success=False)
+        self.assertFalse(signature.exists())
 
     def test_lifecycle(self):
         self.release("1.2.0")
