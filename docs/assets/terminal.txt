@@ -1,4 +1,4 @@
- ⇢ ChatTransit  1.0.0       Import   › Review     Save       ● Offline
+ ⇢ ChatTransit  1.1.0       Import   › Review     Save       ● Offline
 
  ╭─ 02  Review ──────────────────────────────────────────────────────╮
  │ 4 chats · 10 messages · 2 branched                                │
