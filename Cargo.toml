@@ -1,6 +1,6 @@
 [package]
 name = "chattransit"
-version = "1.3.1"
+version = "1.0.0"
 edition = "2021"
 license = "AGPL-3.0-only"
 description = "Convert local chat archives to Open WebUI JSON while preserving conversation branches"
