@@ -1,0 +1,85 @@
+name: Linux CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    name: Formatting, installer and RustSec
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: |
+          rustup toolchain install 1.101.0 --profile minimal --component rustfmt
+          cargo +1.101.0 fmt --check
+          sh -n install.sh
+          sh -n tools/sign-release.sh
+          python3 tests/installer.py -v
+      - name: Audit locked dependencies
+        run: |
+          curl -fsSL --retry 3 https://github.com/rustsec/rustsec/releases/download/cargo-audit/v0.23.0/cargo-audit-x86_64-unknown-linux-musl-v0.23.0.tgz -o "$RUNNER_TEMP/audit.tgz"
+          echo "4f01c74ed84b2dffd0b1d37012a62cdf2a92c96e25bdf8eec7fcc0d4d3eb7811  $RUNNER_TEMP/audit.tgz" | sha256sum -c -
+          tar xzf "$RUNNER_TEMP/audit.tgz" -C "$RUNNER_TEMP" --strip-components=1 cargo-audit-x86_64-unknown-linux-musl-v0.23.0/cargo-audit
+          "$RUNNER_TEMP/cargo-audit" audit
+
+  linux:
+    name: Linux ${{ matrix.arch }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x86_64
+            runner: ubuntu-24.04
+          - arch: aarch64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    env:
+      CARGO_TARGET_AARCH64_UNKNOWN_LINUX_MUSL_LINKER: rust-lld
+      CARGO_TARGET_X86_64_UNKNOWN_LINUX_MUSL_LINKER: rust-lld
+      TARGET: ${{ matrix.arch }}-unknown-linux-musl
+      ARCH: ${{ matrix.arch }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Prepare Rust and terminal tests
+        run: |
+          rustup toolchain install 1.101.0 --profile minimal --component clippy --target "$TARGET"
+          rustup override set 1.101.0
+          cargo fetch --locked
+          python3 -m venv .venv
+          .venv/bin/pip install pyte==0.8.2
+      - name: Lint and test
+        run: |
+          cargo clippy --locked --target "$TARGET" --release --all-targets -- -D warnings
+          cargo test --release --locked --target "$TARGET"
+      - name: Test the packaged executable
+        run: |
+          tools/package.sh "$ARCH"
+          tar xzf dist/*-linux-"$ARCH".tar.gz -C "$RUNNER_TEMP"
+          bin=("$RUNNER_TEMP"/chattransit-*-linux-"$ARCH"/chattransit)
+          "${bin[0]}" --check fixtures/demo.zip
+          .venv/bin/python tools/pty_test.py "${bin[0]}"
+      - name: Check source distribution
+        if: matrix.arch == 'x86_64'
+        run: tools/package.sh src
+      - name: Transfer checked archives to the draft job
+        if: github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: chattransit-${{ matrix.arch }}
+          path: dist/
+          compression-level: 0
+          retention-days: 7
+          if-no-files-found: error

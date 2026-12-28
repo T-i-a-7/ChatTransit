@@ -22,7 +22,26 @@ tools/package.sh src
 
 Each packaging run checks the staged files before creating the archive and verifies the resulting checksum. In a Git checkout, the source package must match the Git index. Binary packages include the LICENSE, README, docs and synthetic fixtures alongside the executable and notices. Review new files before staging them and updating the copy list. An extracted source tree lacks the Git index, so run the completeness check in the checkout first.
 
-GitHub Actions is inactive. The original Linux workflow is preserved in `tools/check.yml.disabled` for future use.
+## GitHub Actions
+
+Linux CI runs on pull requests targeting `main` and pushes to `main`. It checks formatting, installer behavior and RustSec advisories. Two native Linux runners lint, test and package the x86_64 and ARM64 musl builds. They run the packaged executable against synthetic data and exercise three terminal sizes. The x86_64 job also packages the source. These jobs have read-only repository access.
+
+### Prepare a draft
+
+1. Before the first public release, follow the key setup below. Merge the reviewed public key and the intended Cargo version into `main`. Use a new version for every release.
+2. On GitHub, open **Actions → Prepare release draft → Run workflow**, select **main** and run it. The workflow reuses Linux CI on that commit. It only creates a draft after all checks pass and the three archive checksums match.
+3. Open **Releases**. Check the draft version and commit. An existing tag, draft or release blocks another draft for that version. If an upload failed, inspect the partial draft before retrying.
+4. In a clean local checkout of the exact commit shown in the draft, use an empty `dist/` directory. Download the three archives and `SHA256SUMS` from the draft. Inspect the archives, compare them to the intended build and complete the acceptance checks. A checksum alone cannot establish provenance.
+5. Sign the downloaded manifest locally and upload only the resulting signature as a new asset. Substitute the draft tag and the path to your private key.
+
+```sh
+sh tools/sign-release.sh --draft /absolute/path/to/release-private.pem
+gh release upload vX.Y.Z dist/SHA256SUMS.sig
+```
+
+6. Verify the draft contains all five assets and points to the exact build commit. Replace the temporary notes, then publish manually as the latest stable release when ready. An unsigned draft is unusable by the installer.
+
+Only the draft job has write permission. It downloads artifacts from the same run and never executes the packaged code. Signing happens on the maintainer's machine. No workflow publishes a release or needs a private signing key.
 
 ## Release signing
 
