@@ -4,7 +4,7 @@
 <h1 align="center">ChatTransit</h1>
 <p align="center">Turn local conversation files into a single Open WebUI import.</p>
 <p align="center">
-  <img src="https://img.shields.io/badge/Version-1.3.1-87D3F8" alt="Version 1.3.1">
+  <img src="https://img.shields.io/badge/Version-1.0.0-87D3F8" alt="Version 1.0.0">
   <img src="https://img.shields.io/badge/Language-Rust-D67B52" alt="Rust">
   <img src="https://img.shields.io/badge/Linux-x86__64%20%7C%20ARM64-38B99C" alt="Linux x86_64 and ARM64">
 </p>
@@ -24,14 +24,14 @@ ChatTransit is a small Rust converter with a scriptable CLI and a keyboard inter
 ChatTransit targets **x86_64** and **ARM64**.
 
 > [!IMPORTANT]
-> The first signed release is pending. For now, build from the repository root with stable Rust, Cargo and a C linker.
+> The installer requires a [signed stable release](https://github.com/T-i-a-7/ChatTransit/releases). If none is available, build from the repository root with stable Rust, Cargo and a C linker.
 
 ```sh
 cargo build --release --locked
 ./target/release/ctransit
 ```
 
-Once a signed stable release is available, install it for your account without sudo or Rust.
+To install the latest signed release for your account without sudo or Rust, run
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/T-i-a-7/ChatTransit/main/install.sh | sh
@@ -50,7 +50,7 @@ The installer verifies the release signature and archive checksum before install
 
 Open WebUI 0.14.3 can already import supported ChatGPT JSON directly. For a single official conversation, try the built-in importer first. ChatTransit is useful for mixed archives, offline validation, diagnostics and converting other formats.
 
-Choose Settings → Data Controls → Import Chats. Open the chat, select a model available on your instance and use the arrows beside the answer to select a branch. Verify the last reply before sending. In the [1.3.1 Firefox test](docs/VERIFICATION.md), reloading before sending restored the original branch in both import paths. Reselect the desired answer after a reload. The next model receives the selected conversation history subject to the server's own context limits.
+Choose Settings → Data Controls → Import Chats. Open the chat, select a model available on your instance and use the arrows beside the answer to select a branch. Verify the last reply before sending. In the [Firefox tests](docs/VERIFICATION.md#follow-up-checks-for-branch-review), reloading before sending restored the original branch in both import paths. Reselect the desired answer after a reload. The next model receives the selected conversation history subject to the server's own context limits.
 
 Import the file once. Repeating the import can create duplicate chats. Open WebUI may assign an import timestamp to messages without one.
 
