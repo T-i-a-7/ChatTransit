@@ -16,6 +16,8 @@ This runs the script from the current main branch. Only do this if you trust tha
 
 The installer identifies your CPU, verifies the signature on the latest release's SHA-256 manifest, checks the matching archive and runs the extracted command with `--version`. It links `~/.local/bin/ctransit` to a versioned executable under `~/.local/share/chattransit-installer/`. It leaves your shell configuration alone.
 
+The installer shows the target directory and progress through signature verification, download and installation. If an update finds the installed version is current, it stops before downloading the archive. Use `NO_COLOR=1` to turn off colors. Redirected output contains no color codes.
+
 If the command is missing from your PATH, run the following in your shell. Add the export line to your shell profile yourself if desired.
 
 ```sh

@@ -46,20 +46,28 @@ Import the file once. Repeating the import can create duplicate chats. Open WebU
 
 ## Keyboard interface
 
-The interface is in English. ChatTransit preserves the original language of each conversation. The full-screen interface opens in an interactive terminal. Run from the folder containing your exports. Use **--simple** for path entry, pipes or a line-based menu. The CLI remains available without an interactive terminal.
+Run `ctransit` in a terminal to start a new conversion. The interface is in English. Conversation text stays in its original language.
+
+> The guided home screen is available in source builds. The signed 1.0.0 release starts in the file browser.
+
+1. **Import.** Press **Enter** to browse exports or **p** to enter a path. You can also paste one path directly on the home screen in terminals that support bracketed paste. The browser only opens when you request it.
+2. **Review.** Press **Enter** on a file to review it with any files already marked. To combine several exports, mark each with **Space** and press **v**. Check the conversation list before saving.
+3. **Save.** Press **Enter** to edit the destination. Press **Enter** again to write a new JSON file for Open WebUI. Existing files are never replaced.
 
 | Key | Action |
 |---|---|
-| ↑ ↓, Home, End, PgUp, PgDn | Browse files, chats or notes |
-| Enter or Space, ← | Open a directory or toggle a file, go up |
+| ↑ ↓, Home, End, PgUp, PgDn | Move through the current list |
+| Enter, ← in the browser | Open a directory or review a file, go up one directory |
+| Space, v | Mark or unmark a file, review marked files |
 | c, Delete | Inspect the selection, remove an item |
 | m | Toggle automatic or text-only input |
-| v | Validate the selected files |
-| a, p | Read diagnostic notes or open the selected chat preview |
+| a, p in review | Read diagnostic notes or preview the selected chat |
 | ← →, ↑ ↓ in preview | Compare paths or move between turns |
 | PgUp, PgDn in preview | Scroll the current turn |
-| Enter twice from review | Edit the destination, then confirm. Ctrl+U clears the field |
+| Ctrl+U | Clear the input or output path |
 | Esc, q, Ctrl+C | Go back, quit outside the editor, or cancel |
+
+Use `ctransit --simple` for a line-based menu. The CLI remains available without an interactive terminal.
 
 Review shows the total number of chats, messages across all paths and chats with branches. Press **a** to see possible duplicate pairs by chat number. All copies stay in the export.
 

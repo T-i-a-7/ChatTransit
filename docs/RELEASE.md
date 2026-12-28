@@ -36,7 +36,7 @@ Each packaging run checks the staged files before creating the archive and verif
 
 ## GitHub Actions
 
-Linux CI runs on pull requests targeting `main` and pushes to `main`. It checks formatting, installer behavior and RustSec advisories. Two native Linux runners lint, test and package the x86_64 and ARM64 musl builds. They run the packaged executable against synthetic data and exercise three terminal sizes. The x86_64 job also packages the source. These jobs have read-only repository access.
+Linux CI runs on pull requests targeting `main` and pushes to `main`. It checks formatting, installer behavior and RustSec advisories. Two native Linux runners lint, test and package the x86_64 and ARM64 musl builds. They run the packaged executable against synthetic data and exercise six terminal sizes. The x86_64 job also packages the source. These jobs have read-only repository access.
 
 ### Prepare a draft
 
