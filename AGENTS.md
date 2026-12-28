@@ -2,6 +2,8 @@
 
 ## Maintainer decisions
 
+- Start pull request descriptions with the user-visible change. Use short headings and bullets to make the scope and verification easy to scan.
+- Use `ctransit` for the command. Keep ChatTransit as the product name and preserve the Rust crate name, release archive prefix and file format identifiers.
 - Run read-only CI on pull requests into main and pushes to main. Release preparation is manual from main and must stop at an unpublished draft. Keep signing keys local and leave publication to the maintainer.
 - Use Git history for changes. Do not recreate a standalone changelog.
 - The maintainer chose `AGPL-3.0-only`. Keep the version fixed at 3 and include the full `LICENSE` in source and binary archives. The dependency inventory covers third-party code only.

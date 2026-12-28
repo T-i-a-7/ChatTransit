@@ -29,7 +29,7 @@ For terminal changes, build the release binary and run the terminal checks with 
 
 ```bash
 cargo build --release --locked
-python3 tools/pty_test.py target/release/chattransit
+python3 tools/pty_test.py target/release/ctransit
 ```
 
 For a new input format, add an adapter in `src/formats.rs`, validate its fields and test both accepted and rejected examples. Document any lost information in [the format guide](docs/FORMATS.md).

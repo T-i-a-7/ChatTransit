@@ -6,7 +6,7 @@ use std::{
     process::{Command, Stdio},
 };
 fn executable() -> Command {
-    let path = env!("CARGO_BIN_EXE_chattransit");
+    let path = env!("CARGO_BIN_EXE_ctransit");
     if let Some(emulator) = std::env::var_os("CHATTRANSIT_TEST_EMULATOR") {
         let mut c = Command::new(emulator);
         c.arg(path);
@@ -327,6 +327,8 @@ fn help_lists_supported_switches() {
     let output = run(&["--help"]);
     assert!(output.status.success());
     let help = String::from_utf8(output.stdout).unwrap();
+    assert!(help.starts_with("ctransit "));
+    assert!(!help.contains("chattransit"));
     assert!(!help.contains("--lang"));
     for flag in ["--simple", "--md", "-o ", "--check", "--help", "--version"] {
         assert!(help.contains(flag), "{flag}");

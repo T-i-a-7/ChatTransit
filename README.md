@@ -28,7 +28,7 @@ ChatTransit targets **x86_64** and **ARM64**.
 
 ```sh
 cargo build --release --locked
-./target/release/chattransit
+./target/release/ctransit
 ```
 
 Once a signed stable release is available, install it for your account without sudo or Rust.
@@ -37,7 +37,7 @@ Once a signed stable release is available, install it for your account without s
 curl -fsSL https://raw.githubusercontent.com/T-i-a-7/ChatTransit/main/install.sh | sh
 ```
 
-The installer verifies the release signature and archive checksum before installing the command in `~/.local/bin`. Run `chattransit` to open the interface.
+The installer verifies the release signature and archive checksum before installing the command in `~/.local/bin`. Run `ctransit` to open the interface.
 
 [Inspect the script, update or uninstall](docs/INSTALLATION.md) · [Roadmap](docs/ROADMAP)
 
@@ -75,12 +75,12 @@ File names and conversation titles are visible. Message bodies stay hidden until
 
 ## CLI examples
 
-These examples use the synthetic files in the repository or a release archive. For a source build, replace `chattransit` with `./target/release/chattransit`.
+These examples use the synthetic files in the repository or a release archive. For a source build, replace `ctransit` with `./target/release/ctransit`.
 
 ```bash
-chattransit --check fixtures/demo.zip
-chattransit -o result.json fixtures/raw.json fixtures/generic.json fixtures/roles.md
-chattransit --md -o text.json fixtures/chat.md
+ctransit --check fixtures/demo.zip
+ctransit -o result.json fixtures/raw.json fixtures/generic.json fixtures/roles.md
+ctransit --md -o text.json fixtures/chat.md
 ```
 
 Exit status 1 indicates failure. A failed conversion leaves the destination untouched. Existing files are never replaced. Use a new filename on each run. Output is created with mode 0600. Keep original archives separately.
