@@ -2,8 +2,7 @@
 
 ChatTransit runs on Linux x86_64 and ARM64. Conversion is offline. Only installation and updates contact GitHub.
 
-> [!IMPORTANT]
-> The installer requires a signed [stable release](https://github.com/T-i-a-7/ChatTransit/releases/latest). Until the first signed release is available, use the source build below. The installer will stop if the release is missing or verification fails.
+The installer downloads the [latest stable release](https://github.com/T-i-a-7/ChatTransit/releases/latest) and stops if verification fails. You can also [build from source](#build-from-source).
 
 ## Install from a signed release
 
