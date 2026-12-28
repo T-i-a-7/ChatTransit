@@ -102,8 +102,8 @@ pub const SOURCE_HELP: &str =
 pub const DESTINATION: &str = "02  Output [openwebui.json] · - back";
 pub const CONFIRM: &str = "Save [y/N] · p first message · - back";
 pub const PATH_ENCODING: &str = "path is not UTF-8";
-pub const HELP: &str = "chattransit [--simple]\nchattransit [--md] (-o NEW.json | --check) FILE ...\nchattransit --help | --version\nRun without options for the interactive menu.";
-pub const USAGE: &str = "see chattransit --help";
+pub const HELP: &str = "ctransit [--simple]\nctransit [--md] (-o NEW.json | --check) FILE ...\nctransit --help | --version\nRun without options for the interactive menu.";
+pub const USAGE: &str = "see ctransit --help";
 
 // Terminal
 pub const LARGE_DIRECTORY: &str = "Directory too large, use --simple";

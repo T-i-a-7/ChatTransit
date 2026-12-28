@@ -47,15 +47,15 @@ check_owner() {
 }
 
 inspect() {
-    found=$(command -v chattransit || :)
+    found=$(command -v ctransit || :)
     if [ -n "$found" ] && [ "$found" != "$bin" ]; then
-        die "Found another chattransit at $found. Use its original installer or package manager."
+        die "Found another ctransit at $found. Use its original installer or package manager."
     fi
     old=
     if [ -L "$bin" ]; then
         old=$(readlink "$bin") || die "Cannot inspect $bin."
         dir=${old%/*}
-        [ "${dir%/*}" = "$base" ] && [ "$old" = "$dir/chattransit" ] &&
+        [ "${dir%/*}" = "$base" ] && [ "$old" = "$dir/ctransit" ] &&
             [ ! -L "$dir" ] && [ -f "$old" ] && [ ! -L "$old" ] ||
             die "Unrecognized installation at $bin. Leaving it unchanged."
         stamp=${dir##*/}
@@ -72,7 +72,7 @@ inspect() {
 
 report_path() {
     case ":${PATH-}:" in
-        *":$bindir:"*) printf 'Run chattransit to get started.\n' ;;
+        *":$bindir:"*) printf 'Run ctransit to get started.\n' ;;
         *) printf '%s\n' 'Add the directory to your PATH for this shell:' '  export PATH="$HOME/.local/bin:$PATH"' ;;
     esac
 }
@@ -118,21 +118,21 @@ install_latest() {
     [ "$(digest "$work/archive")" = "$expected" ] || die "Archive checksum mismatch."
     printf 'Checksum verified\n'
     # Stream only the expected member. Never extract paths from the archive.
-    tar -xzOf "$work/archive" "$package/chattransit" > "$work/chattransit" ||
+    tar -xzOf "$work/archive" "$package/ctransit" > "$work/ctransit" ||
         die "Missing or unreadable executable."
-    chmod 755 "$work/chattransit"
-    actual=$("$work/chattransit" --version) && [ "$actual" = "ChatTransit $version" ] ||
+    chmod 755 "$work/ctransit"
+    actual=$("$work/ctransit" --version) && [ "$actual" = "ChatTransit $version" ] ||
         die "Executable failed the version check."
-    target="$base/v$version-$(digest "$work/chattransit")"
+    target="$base/v$version-$(digest "$work/ctransit")"
     mkdir "$target" || die "Cannot create $target. No files replaced."
     staged=$target
-    mv "$work/chattransit" "$target/chattransit"
+    mv "$work/ctransit" "$target/ctransit"
     if [ -n "$old" ]; then
-        ln -s "$target/chattransit" "$work/new"
+        ln -s "$target/ctransit" "$work/new"
         [ "$(readlink "$bin")" = "$old" ] || die "Installation changed during update."
         mv -Tf "$work/new" "$bin"
     else
-        ln -sT "$target/chattransit" "$bin" || die "Cannot create $bin. No files replaced."
+        ln -sT "$target/ctransit" "$bin" || die "Cannot create $bin. No files replaced."
     fi
     staged=
     if [ -n "$old" ]; then remove_old; fi
@@ -141,8 +141,8 @@ install_latest() {
 }
 
 cleanup() {
-    if [ -n "$staged" ] && [ "$(readlink "$bin" || :)" != "$staged/chattransit" ]; then
-        rm -f "$staged/chattransit"
+    if [ -n "$staged" ] && [ "$(readlink "$bin" || :)" != "$staged/ctransit" ]; then
+        rm -f "$staged/ctransit"
         rmdir "$staged" 2>/dev/null || :
     fi
     if [ -n "$work" ]; then rm -rf "$work"; fi
@@ -166,7 +166,7 @@ main() {
     esac
     case ${HOME-} in /*) ;; *) die "Expected an absolute HOME path." ;; esac
     bindir=$HOME/.local/bin
-    bin=$bindir/chattransit
+    bin=$bindir/ctransit
     base=$HOME/.local/share/chattransit-installer
     [ ! -L "$base" ] || die "Refusing a symbolic link at $base."
     printf 'ChatTransit Installer\nLinux / %s\n' "$arch"

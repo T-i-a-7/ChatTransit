@@ -7,6 +7,10 @@ description = "Convert local chat archives to Open WebUI JSON while preserving c
 repository = "https://github.com/T-i-a-7/ChatTransit"
 readme = "README.md"
 
+[[bin]]
+name = "ctransit"
+path = "src/main.rs"
+
 [dependencies]
 anyhow = "1"
 crossterm = { version = "0.29", default-features = false, features = ["events"] }

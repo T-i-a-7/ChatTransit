@@ -2,6 +2,18 @@
 
 ChatTransit uses [AGPL-3.0-only](../LICENSE). Review third-party notices and run the local checks below. When publishing binaries, provide the corresponding source from the same commit, including build scripts and required dependency sources, alongside the downloads. Signing and publication are manual.
 
+## What happens when you release
+
+| Who | Action | Result |
+| --- | --- | --- |
+| You | Start **Prepare release draft** on `main`. | GitHub tests the selected commit. |
+| GitHub Actions | Package the source and both Linux builds of `ctransit`. | An unpublished draft contains three archives and `SHA256SUMS`, a list of their digital fingerprints. |
+| You | Download and review those four files. Run the signing script locally. | The script checks each fingerprint and signs the list with your private key. |
+| You | Upload `SHA256SUMS.sig`, review the notes and click **Publish release**. | Users can install the new stable version. |
+| Installer | Verify the signature with the public key embedded in `install.sh`, then compare the downloaded archive to its fingerprint. | Installation stops if either check fails. |
+
+Set up the [signing keys](#release-signing) once before preparing the first release. Keep the private key on your machine. Only the public key goes into the installer. A signature confirms that the key holder signed the list. Review the build before signing it.
+
 ## Build
 
 Use Rust 1.101.0 with rustfmt, Clippy and the x86_64 and aarch64 unknown-linux-musl targets, Python 3.12+, GNU tar and gzip. Run the commands from the root of a clean checkout or extracted source archive. Cargo.lock pins dependencies. The packaging script uses the bundled rust-lld, a fixed archive timestamp, sorted paths, normalized ownership and remapped build paths. Archives are written to dist/. Re-running replaces generated files there.

@@ -13,9 +13,9 @@ These features are planned. No release dates have been set.
 
 ## Maintenance commands
 
-- `chattransit update --check` should report whether a newer stable release exists.
-- `chattransit update` should verify and install a release on explicit request.
-- `chattransit uninstall` should remove only files owned by the installer and preserve conversations.
+- `ctransit update --check` should report whether a newer stable release exists.
+- `ctransit update` should verify and install a release on explicit request.
+- `ctransit uninstall` should remove only files owned by the installer and preserve conversations.
 
 Keep ordinary conversions offline and respect package manager ownership.
 
