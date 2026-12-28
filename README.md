@@ -48,7 +48,7 @@ Import the file once. Repeating the import can create duplicate chats. Open WebU
 
 Open a terminal and run **`ctransit`**. The header shows your current step. The shortcuts at the bottom change as you go.
 
-> These instructions cover the development build. In 1.1.0, type the output path directly in Save. The folder picker is available in [source builds](docs/INSTALLATION.md#build-from-source).
+> The folder picker requires ChatTransit 1.2.0 or later. In 1.1.0, type the output path directly in Save or [update your installation](docs/INSTALLATION.md#update-and-uninstall).
 
 1. **Choose files.** Press **Enter** to browse. Open a file with **Enter**, or mark several with **Space** and press **v**. Enter on a file includes everything already marked.
 2. **Review chats.** Every conversation in the list and all its branches will be exported. Move with **↑ ↓** and press **p** to read the highlighted chat. Press **Enter** to choose where to save.
@@ -89,7 +89,7 @@ File names and conversation titles are visible. Message bodies stay hidden until
 
 ## Optional CLI commands
 
-Use the CLI for quick checks, direct exports and scripts. Running without arguments requires an interactive terminal. The old line-based menu and `--simple` have been removed from the development build.
+Use the CLI for quick checks, direct exports and scripts. Running without arguments requires an interactive terminal. ChatTransit 1.2.0 removes the line-based `--simple` menu. Run `ctransit` to open the guided interface.
 
 These examples use the synthetic files in the repository or a release archive. For a source build, replace `ctransit` with `./target/release/ctransit`.
 

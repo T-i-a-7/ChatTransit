@@ -1,4 +1,4 @@
- ⇢ ChatTransit  1.1.0                   Step 2 of 3  ──  Review chats
+ ⇢ ChatTransit  1.2.0                   Step 2 of 3  ──  Review chats
 
  ╭─ Chats to export ─────────────────────────────────────────────────╮
  │ 4 chats · 10 messages · 2 branched                                │
