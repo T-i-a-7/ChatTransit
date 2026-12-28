@@ -48,7 +48,7 @@ Import the file once. Repeating the import can create duplicate chats. Open WebU
 
 Run `ctransit` in a terminal to start a new conversion. The interface is in English. Conversation text stays in its original language.
 
-> The guided home screen is available in source builds. The signed 1.0.0 release starts in the file browser.
+> The guided home screen requires ChatTransit 1.1.0 or later. If you have 1.0.0, [update the installation](docs/INSTALLATION.md#update-and-uninstall) to follow these steps.
 
 1. **Import.** Press **Enter** to browse exports or **p** to enter a path. You can also paste one path directly on the home screen in terminals that support bracketed paste. The browser only opens when you request it.
 2. **Review.** Press **Enter** on a file to review it with any files already marked. To combine several exports, mark each with **Space** and press **v**. Check the conversation list before saving.

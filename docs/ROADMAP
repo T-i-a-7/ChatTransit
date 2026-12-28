@@ -7,12 +7,10 @@ These are proposed priorities for the 1.x series. Versions and scope may change 
 - Fix conversion, installation and terminal issues reported against 1.0.0. Reproduce each issue with a synthetic example before adding a regression test.
 - Check that fixes preserve existing CLI flags, conversation branches and previously supported input formats.
 
-## 1.1.0 · Export and review
+## Next 1.x · Export and review
 
 - Let users choose the output folder and filename more easily. Keep the current default and never overwrite an existing file.
 - Expand the conversion summary with per-file counts and a breakdown of warnings. Keep message text hidden until the user opens a preview.
-- Add keyboard shortcuts for common review actions and show the available keys in context.
-- Separate terminal navigation from rendering so both can be tested independently. Verify the full interface at the supported terminal sizes.
 
 ## Later 1.x · Installation and maintenance
 
