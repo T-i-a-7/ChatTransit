@@ -162,9 +162,12 @@ fn save(dest: &str, chats: &[Conversation]) -> Result<()> {
         w.flush()?;
     }
     temp.as_file().sync_all()?;
-    temp.persist_noclobber(p)
-        .map_err(|e| e.error)
-        .context(messages::SAVE_ERROR)?;
+    if let Err(e) = temp.persist_noclobber(p) {
+        if e.error.kind() == io::ErrorKind::AlreadyExists {
+            anyhow::bail!("File exists. Choose a new name.");
+        }
+        return Err(e.error).context(messages::SAVE_ERROR);
+    }
     if !crossterm::terminal::is_raw_mode_enabled().unwrap_or(false) {
         println!("{}", messages::saved(dest));
     }
@@ -186,7 +189,8 @@ fn preview(batch: &Batch) {
     if chats.len() > 7 {
         println!("{}", messages::remaining(chats.len() - 7))
     }
-    println!("{}", messages::total(chats.len()));
+    println!("{}", messages::overview(chats));
+    println!("{}", messages::EXCLUDED);
 }
 fn tui() -> Result<()> {
     page("OPEN WEBUI");
@@ -275,17 +279,13 @@ fn tui() -> Result<()> {
     }
 }
 fn run() -> Result<()> {
-    let mut a = std::env::args_os()
+    let a = std::env::args_os()
         .skip(1)
         .map(|s| {
             s.into_string()
                 .map_err(|_| anyhow::anyhow!(messages::PATH_ENCODING))
         })
         .collect::<Result<Vec<_>>>()?;
-    if a.first().is_some_and(|s| s == "--version") {
-        println!("ChatTransit {}", env!("CARGO_PKG_VERSION"));
-        return Ok(());
-    }
     if a.is_empty() {
         if io::stdin().is_terminal()
             && io::stdout().is_terminal()
@@ -295,24 +295,51 @@ fn run() -> Result<()> {
         }
         return tui();
     }
-    if a[0] == "--simple" {
-        return tui();
-    }
-    if a[0] == "--help" {
-        println!("{}", messages::HELP);
+    if matches!(a[0].as_str(), "--simple" | "--help" | "--version") {
+        ensure!(
+            a.len() == 1,
+            "{} must be used alone. {}",
+            a[0],
+            messages::USAGE
+        );
+        match a[0].as_str() {
+            "--simple" => return tui(),
+            "--help" => println!("{}", messages::HELP),
+            _ => println!("ChatTransit {}", env!("CARGO_PKG_VERSION")),
+        }
         return Ok(());
     }
     let md = a[0] == "--md";
-    if md {
-        a.remove(0);
+    let args = &a[usize::from(md)..];
+    let (dest, inputs) = match args {
+        [action, files @ ..] if action == "--check" => (None, files),
+        [action, path, files @ ..] if action == "-o" && !path.starts_with('-') => {
+            ensure!(
+                path.to_ascii_lowercase().ends_with(".json"),
+                messages::JSON_FILENAME
+            );
+            (Some(path), files)
+        }
+        [action, ..] if action == "-o" => {
+            anyhow::bail!("Expected a new JSON filename after -o. {}", messages::USAGE)
+        }
+        _ => anyhow::bail!("Expected --check or -o NEW.json. {}", messages::USAGE),
+    };
+    ensure!(
+        !inputs.is_empty(),
+        "Choose at least one input file. {}",
+        messages::USAGE
+    );
+    if let Some(flag) = inputs.iter().find(|f| f.starts_with('-')) {
+        anyhow::bail!(
+            "Unexpected option {flag:?}. Use ./ for filenames starting with a dash. {}",
+            messages::USAGE
+        );
     }
-    ensure!(a.len() >= 2, messages::USAGE);
-    let check = a[0] == "--check";
-    ensure!(check || (a[0] == "-o" && a.len() > 2), messages::USAGE);
-    let report = convert_files(&a[if check { 1 } else { 2 }..], md)?;
+    let report = convert_files(inputs, md)?;
     preview(&report);
-    if !check {
-        save(&a[1], &report.chats)?
+    if let Some(path) = dest {
+        save(path, &report.chats).with_context(|| format!("Output {path:?}"))?;
     }
     Ok(())
 }

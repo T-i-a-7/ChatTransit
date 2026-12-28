@@ -56,7 +56,7 @@ with TestClient(app) as c:
         for k, m in o["messages"].items():
             if "timestamp" not in m:
                 print("absent source timestamp ->", h["messages"][k].get("timestamp"))
-            for field in ("role", "content", "parentId", "childrenIds", "timestamp"):
+            for field in ("role", "content", "parentId", "childrenIds", "timestamp", "model", "models"):
                 if field not in m:
                     continue
                 assert m.get(field) == h["messages"][k].get(field), field

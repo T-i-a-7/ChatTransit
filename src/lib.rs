@@ -76,7 +76,7 @@ impl Session {
         self.finish(out)
     }
 
-    fn finish(self, out: Vec<Conversation>) -> Result<Batch> {
+    fn finish(mut self, out: Vec<Conversation>) -> Result<Batch> {
         ensure!(!out.is_empty(), messages::NO_INPUT);
         ensure!(
             out.iter()
@@ -85,6 +85,23 @@ impl Session {
                 <= 100000,
             messages::BATCH_MESSAGES
         );
+        let mut seen = std::collections::HashMap::new();
+        let mut duplicates = Vec::new();
+        for (index, chat) in out.iter().enumerate() {
+            let key = chat.chat.history.content_key();
+            let first = *seen.entry(key).or_insert(index);
+            if first != index {
+                duplicates.push((first + 1, index + 1));
+            }
+        }
+        // Put this before per-file notices, even when those filled the quota.
+        if !duplicates.is_empty() {
+            let notices = std::mem::take(&mut self.warnings);
+            self.note(messages::duplicate_notice(&duplicates));
+            for notice in notices {
+                self.note(notice);
+            }
+        }
         Ok(Batch {
             chats: out,
             warnings: self.warnings,

@@ -40,6 +40,16 @@ Native import worked equally well on A. ChatTransit adds local validation, diagn
 - Six RustSec findings on zip 2.6.1 led to a locked upgrade to 9.10.1. cargo-audit 0.23.0 scanned 69 locked dependencies against 1,691 advisories at [database revision bc59f0e](https://github.com/RustSec/advisory-db/tree/bc59f0e1a3b483937cc168f612e1fee83e0216ec) with no reported findings. Recheck at release time. Packaging compares declared license expressions to tools/reviewed.json and collects upstream notices. This is no legal clearance.
 - Both stripped static ELF executables matched byte for byte across separate target directories on this host. Cross-host reproducibility remains untested. See the [release guide](RELEASE.md) for packaging and checksum verification.
 
+## Follow-up checks for branch review
+
+These checks were run separately from the original build using Open WebUI 0.14.3, Firefox 153.9.0esr and a local model stub. Only synthetic chats were used.
+
+- Direct import (A) and converted import (B) sent the greeting, the selected RED or BLUE reply and the new prompt. The unselected sibling was absent.
+- Mixed import (C) retained all five expected titles.
+- Nested import (D) added a previous question and answer, plus a separate alternative to that first answer. Both sends preserved the earlier exchange followed by the greeting, the chosen reply and the new prompt. The alternative first answer and the other sibling were absent.
+- Reloading after switching from RED to BLUE restored RED in A, B and D. The test reselected BLUE before sending, then selected RED and sent again.
+- The API round trip checked eight imports including model fields, repeated import and switching to the other sibling.
+
 ## Reproduce optional integration tests
 
 Use a disposable environment with Python 3.12, Open WebUI 0.14.3 (CPU dependencies), Selenium 4.55.0, pyte 0.8.2, Firefox ESR and geckodriver. These are test-only dependencies. Use an isolated machine without private settings, leave both ports free and run from the extracted source root. The harness disables authentication on loopback. Use only synthetic data and avoid publishing raw server logs.
@@ -50,7 +60,7 @@ bin="$PWD/target/x86_64-unknown-linux-musl/release/ctransit"
 export FIREFOX="$(command -v firefox-esr)"
 export GECKODRIVER="$(command -v geckodriver)"
 python tools/pty_test.py "$bin"
-for run in A B C; do python tools/browser.py "$run" "$bin"; done
+for run in A B C D; do python tools/browser.py "$run" "$bin"; done
 tmp=$(mktemp -d)
 "$bin" -o "$tmp/import.json" fixtures/demo.zip fixtures/generic.json fixtures/roles.md fixtures/chat.md fixtures/equal.json fixtures/sample.jsonl
 python tools/verify_webui.py "$tmp/import.json"

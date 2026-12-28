@@ -1,6 +1,22 @@
 //! Interface text and diagnostics shared by the library and terminal.
 
 // Conversation tree
+pub const DUPLICATE: &str = "Possible duplicate";
+pub fn duplicate_notice(pairs: &[(usize, usize)]) -> String {
+    let list = pairs
+        .iter()
+        .take(8)
+        .map(|(a, b)| format!("{a} and {b}"))
+        .collect::<Vec<_>>()
+        .join(", ");
+    let more = if pairs.len() > 8 {
+        format!(" (+{} more)", pairs.len() - 8)
+    } else {
+        String::new()
+    };
+    format!("{DUPLICATE} chats · {list}{more}. Matching turns and branches. All copies kept.")
+}
+
 pub const TRUNCATED: &str = "More notices omitted, check files separately";
 pub const MISSING_MAPPING: &str = "missing mapping, export raw JSON";
 pub const NODE_LIMIT: &str = "more than 20000 nodes in conversation";
@@ -102,8 +118,36 @@ pub const SOURCE_HELP: &str =
 pub const DESTINATION: &str = "02  Output [openwebui.json] · - back";
 pub const CONFIRM: &str = "Save [y/N] · p first message · - back";
 pub const PATH_ENCODING: &str = "path is not UTF-8";
-pub const HELP: &str = "ctransit [--simple]\nctransit [--md] (-o NEW.json | --check) FILE ...\nctransit --help | --version\nRun without options for the interactive menu.";
-pub const USAGE: &str = "see ctransit --help";
+pub const HELP: &str = "ctransit · Convert local conversations to Open WebUI JSON
+
+Usage
+  ctransit                          Browse files and review chats
+  ctransit --simple                 Use a line-based menu
+  ctransit [--md] --check FILE ...  Validate and preview without writing
+  ctransit [--md] -o NEW.json FILE ...  Export to a new file
+  ctransit --help                   Show this help
+  ctransit --version                Show the version
+
+Input
+  JSON, JSONL, NDJSON, Markdown, TXT or ZIP. Use --md before the
+  action for text only, including MD and TXT members of ZIP archives.
+  Use ./ for paths starting with a dash. Existing files are never replaced.
+
+Examples
+  ctransit --check export.zip
+  ctransit -o chats.json raw.json notes.md
+  ctransit --md -o text.json archive.zip";
+pub const USAGE: &str = "See ctransit --help for usage and examples.";
+
+// Shared review summary
+pub fn overview(chats: &[crate::Conversation]) -> String {
+    let count: usize = chats.iter().map(|c| c.chat.history.messages.len()).sum();
+    let branched = chats.iter().filter(|c| c.chat.history.leaves() > 1).count();
+    format!(
+        "{} chats · {count} messages · {branched} branched",
+        chats.len()
+    )
+}
 
 // Terminal
 pub const LARGE_DIRECTORY: &str = "Directory too large, use --simple";
@@ -117,7 +161,7 @@ pub const MOVE_FILES: &str = "↑↓ move  Enter open/mark  ← up";
 pub const FILE_KEYS: &str = "v check  c queue  m mode  q quit";
 pub const MOVE_QUEUE: &str = "↑↓ move   Del remove";
 pub const QUEUE_KEYS: &str = "Esc files  v check  q quit";
-pub const MOVE_CHAT: &str = "↑↓ chat  p text  a notes";
+pub const MOVE_CHAT: &str = "↑↓ chat  p preview  a notes";
 pub const REVIEW_KEYS: &str = "Enter save  Esc files  q quit";
 pub const DETAILS: &str = "Conversion details";
 pub const SCROLL: &str = "↑↓ scroll";
