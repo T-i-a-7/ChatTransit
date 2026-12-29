@@ -26,6 +26,8 @@ def check(root: Path, source: bool) -> None:
                 path for path in expected
                 if path.parts[0] in {"docs", "fixtures", "README.md", "CONTRIBUTING.md", "LICENSE", "install.sh"}
             }
+            # Only the source archive needs the full-size artwork.
+            expected.discard(Path("docs/assets/banner-original.png"))
             actual = {p for p in staged if p.parts[0] not in {"licenses", "ctransit"}}
         if expected != actual:
             for path in sorted(expected - actual):

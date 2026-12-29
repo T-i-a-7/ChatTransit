@@ -16,7 +16,7 @@ case "$arch" in
     name=ctransit-$version-src
     mkdir "$tmp/$name"
     cp --parents .github/workflows/{ci,release}.yml .gitignore AGENTS.md Cargo.toml Cargo.lock \
-      src/*.rs tests/*.rs tests/installer.py tools/*.py tools/package.sh tools/sign-release.sh tools/reviewed.json "$tmp/$name/"
+      docs/assets/banner-original.png src/*.rs tests/*.rs tests/installer.py tools/*.py tools/package.sh tools/sign-release.sh tools/reviewed.json "$tmp/$name/"
     ;;
   x86_64|aarch64)
     target=$arch-unknown-linux-musl
