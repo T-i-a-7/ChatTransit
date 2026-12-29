@@ -5,10 +5,10 @@
 <h1 align="center">ChatTransit</h1>
 <p align="center">Turn local conversation files into a single Open WebUI import.</p>
 <p align="center">
-  <a href="https://github.com/T-i-a-7/ChatTransit/releases/latest"><img src="https://img.shields.io/github/v/release/T-i-a-7/ChatTransit?label=Release&amp;labelColor=13283D&amp;color=8BDFFF" alt="Latest stable release"></a>
-  <a href="https://github.com/T-i-a-7/ChatTransit/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/T-i-a-7/ChatTransit/ci.yml?branch=main&amp;label=Linux%20CI&amp;labelColor=13283D" alt="Linux CI on main"></a>
-  <img src="https://img.shields.io/badge/Language-Rust-FFB662?labelColor=13283D" alt="Rust">
-  <img src="https://img.shields.io/badge/Linux-x86__64%20%7C%20ARM64-8BDFFF?labelColor=13283D" alt="Linux x86_64 and ARM64">
+  <a href="https://github.com/T-i-a-7/ChatTransit/releases/latest"><img src="https://img.shields.io/github/v/release/T-i-a-7/ChatTransit?label=Release&amp;labelColor=484848&amp;color=8BDFFF" alt="Latest stable release"></a>
+  <a href="https://github.com/T-i-a-7/ChatTransit/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/T-i-a-7/ChatTransit/ci.yml?branch=main&amp;label=Linux%20CI&amp;labelColor=484848" alt="Linux CI on main"></a>
+  <img src="https://img.shields.io/badge/Language-Rust-D67B52?labelColor=484848" alt="Rust">
+  <img src="https://img.shields.io/badge/Linux-x86__64%20%7C%20ARM64-13283D?labelColor=484848" alt="Linux x86_64 and ARM64">
 </p>
 
 ## 📖 About
