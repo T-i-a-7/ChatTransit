@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="docs/assets/banner.webp" width="100%" alt="A moving van carries conversations from the cloud to a local archive.">
+</p>
+
 <h1 align="center">ChatTransit</h1>
 <p align="center">Turn local conversation files into a single Open WebUI import.</p>
 <p align="center">
